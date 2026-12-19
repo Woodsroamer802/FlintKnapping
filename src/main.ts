@@ -10,7 +10,7 @@ import {
   type ToolDef,
   type ToolId,
 } from './data.ts'
-import { POINTS, pointById, pointPreviewPath, type PointId } from './points.ts'
+import { POINTS, pointPreviewPath, type PointId } from './points.ts'
 import {
   angleAt,
   applyStrike,
@@ -32,7 +32,9 @@ import {
   type StrikeSpot,
 } from './stone.ts'
 
-type Screen = 'title' | 'stone' | 'point' | 'tool' | 'play' | 'result'
+type Screen = 'stone' | 'point' | 'tool' | 'play' | 'result'
+
+const TUTORIAL_KEY = 'flintknapping-tutorial-seen'
 type Phase = 'place' | 'accuracy' | 'power' | 'length' | 'resolve'
 
 type Particle = {
@@ -52,7 +54,7 @@ const app: HTMLDivElement = appElement
 const SAMPLE_DRAW = 128
 
 const state = {
-  screen: 'title' as Screen,
+  screen: 'stone' as Screen,
   stoneId: null as StoneId | null,
   pointId: null as PointId | 'freestyle' | null,
   toolId: null as ToolId | null,
@@ -69,9 +71,11 @@ const state = {
   result: null as StrikeResult | null,
   grade: null as ReturnType<typeof gradePiece> | null,
   lockUntil: 0,
-  coach: true,
+  tutorial: false,
   resumePlay: false,
 }
+
+let strikeTimer = 0
 
 const motion = {
   dotX: 0,
@@ -118,11 +122,6 @@ function dotSpeed(): number {
   return state.toolId === 'flaker' ? speed * 0.7 : speed
 }
 
-function pointName(): string {
-  if (state.pointId === 'freestyle') return 'Freestyle'
-  return pointById(state.pointId ?? 'clovis').name
-}
-
 function finishReady(): boolean {
   return progress() >= (state.pointId === 'freestyle' ? 0.4 : 0.62)
 }
@@ -146,8 +145,7 @@ function render(): void {
   canvas = null
   ctx = null
 
-  if (state.screen === 'title') app.innerHTML = titleView()
-  else if (state.screen === 'stone') app.innerHTML = stoneView()
+  if (state.screen === 'stone') app.innerHTML = stoneView()
   else if (state.screen === 'point') app.innerHTML = pointView()
   else if (state.screen === 'tool') app.innerHTML = toolView()
   else if (state.screen === 'result') app.innerHTML = resultView()
@@ -157,25 +155,20 @@ function render(): void {
   if (state.screen === 'play' || state.screen === 'result') mountCanvas()
 }
 
-function titleView(): string {
-  return `
-    <main class="shell title-shell">
-      <section class="hero-card">
-        <p class="eyebrow">Workbench</p>
-        <h1>Flintknapping Floor</h1>
-        <p class="lede">Choose a stone and a tool, set the strike, then time the blow. Accuracy is the bouncing dot. Power is the sliding square.</p>
-        <ol class="steps">
-          <li><strong>Place the circle.</strong> Tap the edge where the flake should start. The dot in the center is the target.</li>
-          <li><strong>Catch the red dot.</strong> It bounces inside the circle. Tap when it covers the center spot.</li>
-          <li><strong>Hit the colored band.</strong> A square slides along the bar. Tap while it sits on the color. That sets the power.</li>
-          <li><strong>Set the flake length.</strong> With the pressure flaker, the bar comes back. Tap while the square is on the color to set how far the flake runs.</li>
-        </ol>
-        <p class="note">As the point comes along, the red dot moves faster and the colored band gets smaller.</p>
-        <p class="note">On iPhone, open this in Safari, tap Share, then Add to Home Screen. It plays full screen from there.</p>
-        <button class="primary" data-action="start" type="button">Pick a stone</button>
-      </section>
-    </main>
-  `
+function tutorialSeen(): boolean {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markTutorialSeen(): void {
+  try {
+    localStorage.setItem(TUTORIAL_KEY, '1')
+  } catch {
+    // The tutorial can still be dismissed for this sitting.
+  }
 }
 
 function stoneView(): string {
@@ -195,7 +188,6 @@ function stoneView(): string {
   return `
     <main class="shell">
       <header class="topbar">
-        <button class="ghost" data-action="title" type="button">Back</button>
         <p class="eyebrow">Stone</p>
       </header>
       <h1>Choose the stone</h1>
@@ -286,62 +278,33 @@ function toolView(): string {
 }
 
 function playView(): string {
-  const current = piece()
-  const pct = Math.round(progress() * 100)
-  const phaseLabel =
-    state.phase === 'place'
-      ? 'Place the strike'
-      : state.phase === 'accuracy'
-        ? 'Tap when the red dot covers the center'
-        : state.phase === 'power'
-          ? 'Tap when the square is on the color'
-          : state.phase === 'length'
-            ? 'Tap when the square is on the length'
-            : (state.result?.title ?? 'Reading the flake')
-
   return `
     <main class="play-shell">
-      <header class="play-top">
-        <div>
-          <p class="eyebrow">${stone().name} · ${pointName()} · ${tool().name}</p>
-          <h1>${phaseLabel}</h1>
-        </div>
-        <button class="ghost" data-action="leave" type="button">Leave bench</button>
-      </header>
-      <section class="hud">
-        <div>
-          <span>${state.pointId === 'freestyle' ? 'Work on the stone' : 'Toward the point'}</span>
-          <div class="meter"><i style="width:${pct}%"></i></div>
-        </div>
-        <p>${pct}% · ${current.cleanFlakes} clean flakes · ${current.flaws.length} ${current.flaws.length === 1 ? 'flaw' : 'flaws'}</p>
-      </section>
-      <div class="stage-wrap">
-        <canvas id="bench" aria-label="Knapping bench"></canvas>
-        ${state.coach ? coachView() : ''}
-      </div>
+      <canvas id="bench" aria-label="Knapping bench"></canvas>
       <section class="power-panel ${state.phase === 'power' || state.phase === 'length' ? 'live' : ''}" id="power-panel">
-        <div class="power-labels" id="bar-labels"><span>${state.phase === 'length' ? 'Short' : 'Light'}</span><span>${state.phase === 'length' ? 'Length' : 'Power'}</span><span>${state.phase === 'length' ? 'Long' : 'Hard'}</span></div>
         <div class="power-bar" id="power-bar">
-          <i class="power-zone" id="power-zone"></i>
+          <i class="power-zone ${state.phase === 'length' ? 'length-zone' : ''}" id="power-zone"></i>
           <b class="power-slider" id="power-slider"></b>
         </div>
-        <p class="power-help">${barHelp()}</p>
       </section>
-      <div class="play-actions">
-        <button class="primary" data-action="strike" type="button" ${state.phase === 'place' && state.spot ? '' : 'disabled'}>Strike</button>
-        <button class="secondary" data-action="change-tool" type="button">Change tool</button>
-        <button class="secondary" data-action="finish" type="button" ${finishReady() ? '' : 'disabled'}>Set the point down</button>
+      <div class="play-icons">
+        <button class="icon-btn" data-action="leave" type="button" aria-label="Leave">↩</button>
+        <button class="icon-btn" data-action="change-tool" type="button" aria-label="Change tool">⚒</button>
+        <button class="icon-btn" data-action="finish" type="button" aria-label="Set the point down" ${finishReady() ? '' : 'disabled'}>✓</button>
       </div>
-      <p class="hint" id="hint">${hintText()}</p>
+      ${state.tutorial ? tutorialView() : ''}
     </main>
   `
 }
 
-function coachView(): string {
+function tutorialView(): string {
   return `
-    <div class="coach">
-      <p><strong>First strike.</strong> Tap the edge of the stone to set the circle. The small dot in the middle is the target. Press Strike, then tap when the red dot covers that spot.</p>
-      <button class="primary" data-action="dismiss-coach" type="button">Got it</button>
+    <div class="coach tutorial">
+      <p>Tap the edge to set the circle. Tap when the red dot covers the center. Then tap when the square is on the colored band. The pressure flaker adds one more band for flake length.</p>
+      <div class="tutorial-actions">
+        <button class="secondary" data-action="dismiss-coach" type="button">Skip</button>
+        <button class="primary" data-action="dismiss-coach" type="button">Start</button>
+      </div>
     </div>
   `
 }
@@ -361,36 +324,10 @@ function resultView(): string {
       <p class="hint">${piece().strikes} strikes · ${piece().cleanFlakes} clean flakes · ${piece().flaws.length} ${piece().flaws.length === 1 ? 'flaw' : 'flaws'}</p>
       <div class="footer-actions">
         <button class="primary" data-action="again" type="button">Knap another stone</button>
-        <button class="secondary" data-action="title" type="button">Back to the start</button>
+        <button class="secondary" data-action="stone" type="button">Choose another stone</button>
       </div>
     </main>
   `
-}
-
-function hintText(): string {
-  if (state.phase === 'place' && !state.spot) return 'Tap close to the edge. The circle snaps to the platform.'
-  if (state.phase === 'place' && state.spot) {
-    const excess = excessAt(piece(), state.spot.index)
-    if (excess < 0.03) {
-      return state.pointId === 'freestyle'
-        ? 'This edge is already thin. A heavy tool can break it.'
-        : 'This edge is already close to the line. A heavy tool will cut past it.'
-    }
-    if (excess > tool().maxBite * 1.15) return 'Plenty of stone here. This may take more than one flake.'
-    return 'Move the circle if you want a different platform, then strike.'
-  }
-  if (state.phase === 'accuracy') return 'Watch the red dot. Tap anywhere when it covers the center.'
-  if (state.phase === 'power') return 'The square keeps sliding. Tap while it overlaps the colored band.'
-  if (state.phase === 'length') return 'The square keeps sliding. Tap while it overlaps the length band.'
-  return state.result?.detail ?? ''
-}
-
-function barHelp(): string {
-  if (state.phase === 'length') return 'The colored band is the flake length this edge needs.'
-  if (state.phase === 'power') return 'The colored band is the force this spot needs.'
-  return pressureFlaking()
-    ? 'Power comes after the accuracy tap. Flake length comes after power.'
-    : 'The power bar appears after the accuracy tap.'
 }
 
 function bind(): void {
@@ -422,13 +359,7 @@ function onAction(action: string): void {
   if (action === 'start' || action === 'stone') {
     state.resumePlay = false
     state.screen = 'stone'
-    render()
-    return
-  }
-  if (action === 'title') {
-    state.screen = 'title'
     state.piece = null
-    state.resumePlay = false
     render()
     return
   }
@@ -462,12 +393,9 @@ function onAction(action: string): void {
     return
   }
   if (action === 'dismiss-coach') {
-    state.coach = false
+    state.tutorial = false
+    markTutorialSeen()
     render()
-    return
-  }
-  if (action === 'strike') {
-    startAccuracy()
     return
   }
   if (action === 'change-tool') {
@@ -481,7 +409,7 @@ function onAction(action: string): void {
     return
   }
   if (action === 'leave') {
-    state.screen = 'title'
+    state.screen = 'stone'
     state.piece = null
     state.resumePlay = false
     render()
@@ -508,7 +436,7 @@ function beginPiece(): void {
   state.spot = null
   state.result = null
   state.grade = null
-  state.coach = true
+  state.tutorial = !tutorialSeen()
   state.resumePlay = false
   particles = []
   render()
@@ -540,15 +468,15 @@ function resizeCanvas(): void {
   layout.width = rect.width
   layout.height = rect.height
   layout.cx = rect.width / 2
-  layout.cy = rect.height / 2
+  layout.cy = rect.height * 0.46
   const shortSide = Math.min(rect.width, rect.height)
-  motion.circleR = clamp(shortSide * 0.11, 40, 68)
+  motion.circleR = clamp(shortSide * 0.1, 36, 64)
   const margin = motion.circleR + 10
   const fitted = Math.min((rect.width / 2 - margin) / 1.32, (rect.height / 2 - margin) / 1.32)
   const room = shortSide / 2 - 8
   const previous = Math.min(fitted * 1.25, room / 1.3)
-  const stoneFit = (shortSide / 2 - 6) / 1.28
-  layout.scale = Math.max(36, Math.min(previous * 1.25, stoneFit))
+  const stoneFit = Math.min((rect.width / 2 - 10) / 1.58, (rect.height * 0.4) / 1.32)
+  layout.scale = Math.max(36, Math.min(previous * 1.25 * 1.3, stoneFit))
   motion.aimR = motion.circleR
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 }
@@ -569,30 +497,27 @@ function onCanvasPointer(event: PointerEvent): void {
   if (!canvas || state.screen !== 'play') return
   event.preventDefault()
   unlockAudio()
-  if (state.phase !== 'place' || state.coach) return
+  if (state.phase !== 'place' || state.tutorial) return
   if (performance.now() < state.lockUntil) return
 
   const rect = canvas.getBoundingClientRect()
   const x = (event.clientX - rect.left - layout.cx) / layout.scale
   const y = (event.clientY - rect.top - layout.cy) / layout.scale
   const edge = nearestEdge(piece(), x, y)
-  const hint = document.querySelector('#hint')
-  if (edge.distance > 0.28 && edge.radius > piece().radii[edge.index] + 0.05) {
-    if (hint) hint.textContent = 'That tap was off the stone. Aim for the edge.'
-    return
-  }
-  if (edge.radius < piece().radii[edge.index] * 0.42) {
-    if (hint) hint.textContent = 'Strike from the edge, not the middle of the face.'
-    return
-  }
+  if (edge.distance > 0.28 && edge.radius > piece().radii[edge.index] + 0.05) return
+  if (edge.radius < piece().radii[edge.index] * 0.42) return
   state.spot = { index: edge.index, angle: angleAt(edge.index) }
   fitAimCircle()
   playPlace()
+  window.clearTimeout(strikeTimer)
+  strikeTimer = window.setTimeout(() => {
+    if (state.screen === 'play' && state.phase === 'place' && state.spot && !state.tutorial) startAccuracy()
+  }, 380)
   updatePlayChrome()
 }
 
 function startAccuracy(): void {
-  if (state.phase !== 'place' || !state.spot || state.coach) return
+  if (state.phase !== 'place' || !state.spot || state.tutorial) return
   state.phase = 'accuracy'
   state.lockUntil = performance.now() + 280
   fitAimCircle()
@@ -778,27 +703,149 @@ function draw(): void {
 }
 
 function drawBench(c: CanvasRenderingContext2D, w: number, h: number): void {
-  const wood = c.createLinearGradient(0, 0, w, h)
-  wood.addColorStop(0, '#3a2a1c')
-  wood.addColorStop(1, '#24180f')
-  c.fillStyle = wood
+  const sky = c.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#070b14')
+  sky.addColorStop(0.38, '#152033')
+  sky.addColorStop(0.62, '#3a281c')
+  sky.addColorStop(1, '#1a100c')
+  c.fillStyle = sky
   c.fillRect(0, 0, w, h)
-  c.strokeStyle = 'rgba(255, 226, 186, 0.04)'
-  c.lineWidth = 2
-  for (let y = 12; y < h; y += 18) {
+
+  c.fillStyle = 'rgba(255, 236, 210, 0.7)'
+  for (const star of [[0.12, 0.08], [0.28, 0.14], [0.46, 0.06], [0.63, 0.12], [0.81, 0.07], [0.9, 0.16], [0.2, 0.2]]) {
     c.beginPath()
-    c.moveTo(0, y)
-    c.bezierCurveTo(w * 0.3, y + 4, w * 0.7, y - 3, w, y + 2)
-    c.stroke()
+    c.arc(w * star[0], h * star[1], 1.2, 0, Math.PI * 2)
+    c.fill()
   }
-  c.fillStyle = '#6a4a32'
+
+  const glow = c.createRadialGradient(w * 0.16, h * 0.34, 8, w * 0.16, h * 0.4, w * 0.42)
+  glow.addColorStop(0, 'rgba(255, 168, 64, 0.55)')
+  glow.addColorStop(0.45, 'rgba(196, 78, 28, 0.18)')
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  c.fillStyle = glow
+  c.fillRect(0, 0, w, h)
+
+  const portrait = h > w * 1.15
+  drawFire(c, w * (portrait ? 0.2 : 0.14), h * (portrait ? 0.16 : 0.34), Math.min(w, h) * (portrait ? 0.13 : 0.16))
+  drawThigh(c, w, h)
+  drawMoccasin(c, w * (portrait ? 0.62 : 0.8), h * (portrait ? 0.8 : 0.7), Math.min(w, h) * (portrait ? 0.22 : 0.2))
+  drawLeather(c)
+}
+
+function drawFire(c: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  const flicker = 0.86 + Math.sin(performance.now() / 90) * 0.08
+  c.fillStyle = '#3a342c'
+  for (const rock of [[-0.7, 0.35], [-0.25, 0.48], [0.28, 0.46], [0.68, 0.32], [0.05, 0.55]]) {
+    c.beginPath()
+    c.ellipse(x + rock[0] * size, y + rock[1] * size, size * 0.16, size * 0.1, 0.2, 0, Math.PI * 2)
+    c.fill()
+  }
+  c.strokeStyle = '#5a3a22'
+  c.lineWidth = size * 0.12
+  c.lineCap = 'round'
   c.beginPath()
-  c.ellipse(layout.cx, layout.cy + 10, layout.scale * 1.35, layout.scale * 1.15, 0, 0, Math.PI * 2)
-  c.fill()
-  c.fillStyle = '#5a3d28'
+  c.moveTo(x - size * 0.55, y + size * 0.28)
+  c.lineTo(x + size * 0.5, y + size * 0.08)
+  c.moveTo(x - size * 0.42, y + size * 0.05)
+  c.lineTo(x + size * 0.48, y + size * 0.32)
+  c.stroke()
+
+  const flame = (dx: number, height: number, color: string) => {
+    c.fillStyle = color
+    c.beginPath()
+    c.moveTo(x + dx - size * 0.16, y + size * 0.12)
+    c.quadraticCurveTo(x + dx - size * 0.2, y - height * 0.35, x + dx, y - height)
+    c.quadraticCurveTo(x + dx + size * 0.2, y - height * 0.3, x + dx + size * 0.16, y + size * 0.12)
+    c.closePath()
+    c.fill()
+  }
+  flame(-size * 0.12, size * 0.72 * flicker, '#d4531d')
+  flame(size * 0.1, size * 0.9 * flicker, '#f08a2a')
+  flame(0, size * 0.55 * flicker, '#ffd27a')
+}
+
+function drawMoccasin(c: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  c.save()
+  c.translate(x, y)
+  c.rotate(-0.55)
+  c.globalAlpha = 0.92
+  c.fillStyle = '#5a3826'
   c.beginPath()
-  c.ellipse(layout.cx, layout.cy + 8, layout.scale * 1.22, layout.scale * 1.02, 0, 0, Math.PI * 2)
+  c.moveTo(-size * 0.08, -size * 0.62)
+  c.lineTo(size * 0.16, -size * 0.58)
+  c.quadraticCurveTo(size * 0.22, -size * 0.18, size * 0.18, size * 0.02)
+  c.quadraticCurveTo(size * 0.62, size * 0.02, size * 0.78, size * 0.22)
+  c.quadraticCurveTo(size * 0.7, size * 0.46, size * 0.28, size * 0.42)
+  c.quadraticCurveTo(-size * 0.16, size * 0.4, -size * 0.28, size * 0.12)
+  c.quadraticCurveTo(-size * 0.34, -size * 0.22, -size * 0.08, -size * 0.62)
+  c.closePath()
   c.fill()
+  c.fillStyle = '#8a5636'
+  c.beginPath()
+  c.moveTo(-size * 0.02, -size * 0.5)
+  c.lineTo(size * 0.1, -size * 0.48)
+  c.quadraticCurveTo(size * 0.12, -size * 0.08, size * 0.08, size * 0.08)
+  c.quadraticCurveTo(size * 0.42, size * 0.1, size * 0.58, size * 0.22)
+  c.quadraticCurveTo(size * 0.4, size * 0.32, size * 0.12, size * 0.28)
+  c.quadraticCurveTo(-size * 0.12, size * 0.24, -size * 0.16, size * 0.02)
+  c.closePath()
+  c.fill()
+  c.strokeStyle = 'rgba(36, 20, 12, 0.8)'
+  c.lineWidth = 1.6
+  c.beginPath()
+  c.moveTo(size * 0.08, size * 0.02)
+  c.quadraticCurveTo(size * 0.28, size * 0.16, size * 0.5, size * 0.18)
+  c.stroke()
+  c.beginPath()
+  c.moveTo(-size * 0.12, -size * 0.28)
+  c.lineTo(size * 0.12, -size * 0.24)
+  c.stroke()
+  c.globalAlpha = 1
+  c.restore()
+}
+
+function drawThigh(c: CanvasRenderingContext2D, w: number, h: number): void {
+  c.save()
+  c.fillStyle = '#7a4c34'
+  c.beginPath()
+  c.moveTo(-w * 0.05, h * 0.62)
+  c.quadraticCurveTo(w * 0.28, h * 0.5, w * 0.7, h * 0.58)
+  c.quadraticCurveTo(w * 1.08, h * 0.66, w * 1.05, h * 0.92)
+  c.quadraticCurveTo(w * 0.7, h * 1.08, w * 0.2, h * 1.02)
+  c.quadraticCurveTo(-w * 0.08, h * 0.92, -w * 0.05, h * 0.62)
+  c.closePath()
+  c.fill()
+  c.fillStyle = '#9a6244'
+  c.beginPath()
+  c.ellipse(w * 0.42, h * 0.7, w * 0.38, h * 0.12, -0.08, 0, Math.PI * 2)
+  c.fill()
+  c.fillStyle = 'rgba(255, 176, 96, 0.14)'
+  c.beginPath()
+  c.ellipse(w * 0.34, h * 0.64, w * 0.22, h * 0.06, -0.12, 0, Math.PI * 2)
+  c.fill()
+  c.restore()
+}
+
+function drawLeather(c: CanvasRenderingContext2D): void {
+  c.save()
+  c.translate(layout.cx, layout.cy + layout.scale * 0.08)
+  c.rotate(-0.04)
+  c.fillStyle = '#c4a06a'
+  c.beginPath()
+  c.ellipse(0, 0, layout.scale * 1.55, layout.scale * 1.28, 0, 0, Math.PI * 2)
+  c.fill()
+  c.fillStyle = '#b08a56'
+  c.beginPath()
+  c.ellipse(0, layout.scale * 0.04, layout.scale * 1.38, layout.scale * 1.12, 0, 0, Math.PI * 2)
+  c.fill()
+  c.strokeStyle = 'rgba(74, 46, 24, 0.45)'
+  c.lineWidth = 1.5
+  c.setLineDash([4, 5])
+  c.beginPath()
+  c.ellipse(0, 0, layout.scale * 1.46, layout.scale * 1.2, 0, 0, Math.PI * 2)
+  c.stroke()
+  c.setLineDash([])
+  c.restore()
 }
 
 function drawGhost(c: CanvasRenderingContext2D): void {
@@ -1031,41 +1078,10 @@ function paintPower(): void {
 
 function updatePlayChrome(): void {
   if (state.screen !== 'play') return
-  const heading = app.querySelector('h1')
-  const hint = document.querySelector('#hint')
-  const strike = app.querySelector<HTMLButtonElement>('[data-action="strike"]')
   const panel = document.querySelector('#power-panel')
-  const help = document.querySelector('.power-help')
-  if (heading) {
-    heading.textContent =
-      state.phase === 'place'
-        ? 'Place the strike'
-        : state.phase === 'accuracy'
-          ? 'Tap when the red dot covers the center'
-        : state.phase === 'power'
-          ? 'Tap when the square is on the color'
-          : state.phase === 'length'
-            ? 'Tap when the square is on the length'
-            : (state.result?.title ?? 'Reading the flake')
-  }
-  if (hint) hint.textContent = hintText()
-  if (strike) strike.disabled = !(state.phase === 'place' && Boolean(state.spot))
+  const zone = document.querySelector('#power-zone')
   panel?.classList.toggle('live', state.phase === 'power' || state.phase === 'length')
-  const labels = document.querySelector('#bar-labels')
-  if (labels) {
-    labels.innerHTML =
-      state.phase === 'length'
-        ? '<span>Short</span><span>Length</span><span>Long</span>'
-        : '<span>Light</span><span>Power</span><span>Hard</span>'
-  }
-  if (help) help.textContent = barHelp()
-  const hud = app.querySelector('.hud p')
-  if (hud && state.piece) {
-    const pct = Math.round(progress() * 100)
-    hud.textContent = `${pct}% · ${state.piece.cleanFlakes} clean flakes · ${state.piece.flaws.length} ${state.piece.flaws.length === 1 ? 'flaw' : 'flaws'}`
-    const meter = app.querySelector<HTMLElement>('.meter i')
-    if (meter) meter.style.width = `${pct}%`
-  }
+  zone?.classList.toggle('length-zone', state.phase === 'length')
   const finish = app.querySelector<HTMLButtonElement>('[data-action="finish"]')
   if (finish) finish.disabled = !finishReady()
   paintPower()
@@ -1092,7 +1108,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code !== 'Space' && event.code !== 'Enter') return
   if (state.screen !== 'play') return
   event.preventDefault()
-  if (state.phase === 'place' && state.spot) startAccuracy()
+  if (state.phase === 'place' && state.spot && !state.tutorial) startAccuracy()
   else if (state.phase === 'accuracy' || state.phase === 'power' || state.phase === 'length') resolveTap()
 })
 

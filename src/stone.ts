@@ -1,4 +1,4 @@
-import type { StoneDef, ToolDef } from './data.ts'
+import type { StoneDef, ToolDef, ToolId } from './data.ts'
 import { pointRadii, type PointId } from './points.ts'
 
 export const SAMPLE_COUNT = 128
@@ -8,6 +8,7 @@ export type Scar = {
   depth: number
   width: number
   quality: number
+  tool: ToolId
   length?: number
 }
 
@@ -440,6 +441,7 @@ function removeFlake(
     depth,
     width,
     quality,
+    tool: tool.id,
     length: length === undefined ? undefined : pressureReach(length),
   })
   if (piece.scars.length > 48) piece.scars.shift()

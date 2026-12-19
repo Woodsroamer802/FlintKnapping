@@ -14,7 +14,7 @@
 
 * { box-sizing: border-box; }
 
-html, body {
+html {
   margin: 0;
   min-height: 100%;
   min-height: var(--app-height, 100dvh);
@@ -27,6 +27,14 @@ html, body {
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  min-height: var(--app-height, 100dvh);
+  overflow: visible;
+  background: transparent;
 }
 
 button, canvas { font: inherit; }
@@ -111,12 +119,16 @@ h1 {
 
 .choice {
   display: grid;
-  grid-template-columns: 72px 1fr;
+  grid-template-columns: 90px 1fr;
   gap: 14px;
   text-align: left;
   color: inherit;
   padding: 14px;
   border-radius: 18px;
+}
+
+.point-choice {
+  grid-template-columns: 90px 1fr;
 }
 
 .choice.selected {
@@ -139,8 +151,8 @@ h1 {
 }
 
 .swatch, .tool-mark, .point-preview {
-  width: 72px;
-  height: 72px;
+  width: 90px;
+  height: 90px;
   border-radius: 16px;
 }
 
@@ -334,8 +346,8 @@ h1 {
   .play-shell { padding-inline: 10px; }
   .play-top { gap: 8px; }
   .hud p, .hint, .power-help { font-size: 0.84rem; }
-  .choice { grid-template-columns: 56px 1fr; }
-  .swatch, .tool-mark, .point-preview { width: 56px; height: 56px; }
+  .choice, .point-choice { grid-template-columns: 70px 1fr; }
+  .swatch, .tool-mark, .point-preview { width: 70px; height: 70px; }
   .play-actions .primary,
   .play-actions .secondary { flex: 1 1 140px; }
 }

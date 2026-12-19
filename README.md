@@ -22,12 +22,12 @@ Then run the app from Xcode again.
 ## Play
 
 1. Choose a stone. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
-2. Choose the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, or Fishtail.
+2. Choose the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. Freestyle has no dashed outline.
 3. Choose a tool. A hammerstone opens the cobble. A pressure flaker finishes the edge. You can change tools at the bench.
 4. Tap the edge of the stone to place a circle with a dot in its center. That dot is the target.
 5. Press **Strike**. A red dot bounces inside the circle. Tap when it covers the center spot. That sets accuracy.
 6. A square slides along a bar. Tap when it sits on the colored band. That sets power.
-7. The dashed outline is the point you are working toward. As the piece gets closer to finished, the red dot moves faster and the colored band gets smaller.
+7. The dashed outline is the point you are working toward, except in Freestyle. As the piece gets closer to finished, the red dot moves faster and the colored band gets smaller. Pressure flaking slows the dot by another 30% and leaves narrower scars.
 
 A clean strike needs both checks. A light blow leaves a step. A heavy blow can hinge, overshoot the line, or break the stone.
 

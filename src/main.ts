@@ -23,6 +23,8 @@ import {
   nearestEdge,
   progressOf,
   setActivePoint,
+  setFreestyle,
+  isFreestyle,
   targetRadius,
   type StonePiece,
   type StrikeResult,
@@ -51,7 +53,7 @@ const SAMPLE_DRAW = 128
 const state = {
   screen: 'title' as Screen,
   stoneId: null as StoneId | null,
-  pointId: null as PointId | null,
+  pointId: null as PointId | 'freestyle' | null,
   toolId: null as ToolId | null,
   piece: null as StonePiece | null,
   startMass: 1,
@@ -108,7 +110,17 @@ function progress(): number {
 }
 
 function dotSpeed(): number {
-  return (150 + progress() * 340) * 0.8
+  const speed = (150 + progress() * 340) * 0.8
+  return state.toolId === 'flaker' ? speed * 0.7 : speed
+}
+
+function pointName(): string {
+  if (state.pointId === 'freestyle') return 'Freestyle'
+  return pointById(state.pointId ?? 'clovis').name
+}
+
+function finishReady(): boolean {
+  return progress() >= (state.pointId === 'freestyle' ? 0.4 : 0.62)
 }
 
 function powerWindow(): number {
@@ -183,6 +195,18 @@ function stoneView(): string {
 }
 
 function pointView(): string {
+  const freestyleCard = `
+      <button class="choice point-choice ${state.pointId === 'freestyle' ? 'selected' : ''}" data-point="freestyle" type="button">
+        <svg class="point-preview" viewBox="-48 -52 96 104" aria-hidden="true">
+          <path d="M0 -40 C18 -28 28 -8 26 14 C24 34 12 46 0 48 C-14 46 -28 30 -26 8 C-24 -16 -14 -32 0 -40 Z"></path>
+        </svg>
+        <span class="choice-copy">
+          <span class="choice-kicker">No set outline</span>
+          <strong>Freestyle</strong>
+          <span>Shape the stone however you want. There is no dashed pattern to follow.</span>
+        </span>
+      </button>
+    `
   const cards = POINTS.map(
     (item) => `
       <button class="choice point-choice ${state.pointId === item.id ? 'selected' : ''}" data-point="${item.id}" type="button">
@@ -205,8 +229,8 @@ function pointView(): string {
         <p class="eyebrow">${state.stoneId ? stoneById(state.stoneId).name : 'Point'}</p>
       </header>
       <h1>Choose the point</h1>
-      <p class="lede">The dashed line on the bench is the point you are working toward.</p>
-      <div class="choice-grid">${cards}</div>
+      <p class="lede">Pick a named point, or freestyle and shape the stone without a pattern.</p>
+      <div class="choice-grid">${freestyleCard}${cards}</div>
       <div class="footer-actions">
         <button class="primary" data-action="to-tool" type="button" ${state.pointId ? '' : 'disabled'}>Choose a tool</button>
       </div>
@@ -263,17 +287,17 @@ function playView(): string {
     <main class="play-shell">
       <header class="play-top">
         <div>
-          <p class="eyebrow">${stone().name} · ${pointById(state.pointId ?? 'clovis').name} · ${tool().name}</p>
+          <p class="eyebrow">${stone().name} · ${pointName()} · ${tool().name}</p>
           <h1>${phaseLabel}</h1>
         </div>
         <button class="ghost" data-action="leave" type="button">Leave bench</button>
       </header>
       <section class="hud">
         <div>
-          <span>Toward the point</span>
+          <span>${state.pointId === 'freestyle' ? 'Work on the stone' : 'Toward the point'}</span>
           <div class="meter"><i style="width:${pct}%"></i></div>
         </div>
-        <p>${pct}% · ${current.cleanFlakes} clean flakes · ${current.flaws.length} flaws</p>
+        <p>${pct}% · ${current.cleanFlakes} clean flakes · ${current.flaws.length} ${current.flaws.length === 1 ? 'flaw' : 'flaws'}</p>
       </section>
       <div class="stage-wrap">
         <canvas id="bench" aria-label="Knapping bench"></canvas>
@@ -290,7 +314,7 @@ function playView(): string {
       <div class="play-actions">
         <button class="primary" data-action="strike" type="button" ${state.phase === 'place' && state.spot ? '' : 'disabled'}>Strike</button>
         <button class="secondary" data-action="change-tool" type="button">Change tool</button>
-        <button class="secondary" data-action="finish" type="button" ${progress() >= 0.62 ? '' : 'disabled'}>Set the point down</button>
+        <button class="secondary" data-action="finish" type="button" ${finishReady() ? '' : 'disabled'}>Set the point down</button>
       </div>
       <p class="hint" id="hint">${hintText()}</p>
     </main>
@@ -318,7 +342,7 @@ function resultView(): string {
       <div class="stage-wrap result-stage">
         <canvas id="bench" aria-label="Finished stone"></canvas>
       </div>
-      <p class="hint">${piece().strikes} strikes · ${piece().cleanFlakes} clean flakes · ${piece().flaws.length} flaws</p>
+      <p class="hint">${piece().strikes} strikes · ${piece().cleanFlakes} clean flakes · ${piece().flaws.length} ${piece().flaws.length === 1 ? 'flaw' : 'flaws'}</p>
       <div class="footer-actions">
         <button class="primary" data-action="again" type="button">Knap another stone</button>
         <button class="secondary" data-action="title" type="button">Back to the start</button>
@@ -331,7 +355,11 @@ function hintText(): string {
   if (state.phase === 'place' && !state.spot) return 'Tap close to the edge. The circle snaps to the platform.'
   if (state.phase === 'place' && state.spot) {
     const excess = excessAt(piece(), state.spot.index)
-    if (excess < 0.03) return 'This edge is already close to the line. A heavy tool will cut past it.'
+    if (excess < 0.03) {
+      return state.pointId === 'freestyle'
+        ? 'This edge is already thin. A heavy tool can break it.'
+        : 'This edge is already close to the line. A heavy tool will cut past it.'
+    }
     if (excess > tool().maxBite * 1.15) return 'Plenty of stone here. This may take more than one flake.'
     return 'Move the circle if you want a different platform, then strike.'
   }
@@ -352,7 +380,7 @@ function bind(): void {
   })
   app.querySelectorAll<HTMLButtonElement>('[data-point]').forEach((button) => {
     button.addEventListener('click', () => {
-      state.pointId = button.dataset.point as PointId
+      state.pointId = button.dataset.point as PointId | 'freestyle'
       render()
     })
   })
@@ -445,7 +473,8 @@ function onAction(action: string): void {
 
 function beginPiece(): void {
   if (!state.pointId) return
-  setActivePoint(state.pointId)
+  if (state.pointId === 'freestyle') setFreestyle(true)
+  else setActivePoint(state.pointId)
   state.seed = Math.floor(Math.random() * 1000) + 1
   state.piece = createPiece(state.seed)
   state.startMass = massOutside(state.piece)
@@ -461,7 +490,7 @@ function beginPiece(): void {
 }
 
 function finishPiece(): void {
-  if (!state.piece || progress() < 0.62) return
+  if (!state.piece || !finishReady()) return
   state.grade = gradePiece(state.piece, state.startMass)
   state.screen = 'result'
   render()
@@ -489,10 +518,9 @@ function resizeCanvas(): void {
   layout.cy = rect.height / 2
   motion.circleR = clamp(Math.min(rect.width, rect.height) * 0.11, 40, 68)
   const margin = motion.circleR + 10
-  layout.scale = Math.max(
-    36,
-    Math.min((rect.width / 2 - margin) / 1.32, (rect.height / 2 - margin) / 1.32),
-  )
+  const fitted = Math.min((rect.width / 2 - margin) / 1.32, (rect.height / 2 - margin) / 1.32)
+  const room = Math.min(rect.width, rect.height) / 2 - 8
+  layout.scale = Math.max(36, Math.min(fitted * 1.25, room / 1.3))
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 
@@ -679,7 +707,7 @@ function draw(): void {
   ctx.clearRect(0, 0, w, h)
   drawBench(ctx, w, h)
   drawPiece(ctx, state.piece, stone(), state.screen === 'result')
-  if (state.screen === 'play') drawGhost(ctx)
+  if (state.screen === 'play' && state.pointId !== 'freestyle') drawGhost(ctx)
   if (state.screen === 'play' && state.spot && state.phase !== 'resolve') drawAim(ctx)
   if (state.screen === 'play' && state.phase === 'resolve' && state.spot) drawImpact(ctx)
   drawParticles(ctx)
@@ -801,7 +829,8 @@ function drawCortex(c: CanvasRenderingContext2D, current: StonePiece, def: Stone
   c.strokeStyle = def.cortex
   let remaining = 0
   for (let i = 0; i < SAMPLE_DRAW; i += 1) {
-    remaining += Math.max(0, current.radii[i] - targetRadius(angleAt(i)))
+    const limit = isFreestyle() ? current.original[i] * 0.62 : targetRadius(angleAt(i))
+    remaining += Math.max(0, current.radii[i] - limit)
   }
   c.globalAlpha = clamp(remaining / 18, 0.08, 0.85)
   c.stroke()
@@ -963,12 +992,12 @@ function updatePlayChrome(): void {
   const hud = app.querySelector('.hud p')
   if (hud && state.piece) {
     const pct = Math.round(progress() * 100)
-    hud.textContent = `${pct}% · ${state.piece.cleanFlakes} clean flakes · ${state.piece.flaws.length} flaws`
+    hud.textContent = `${pct}% · ${state.piece.cleanFlakes} clean flakes · ${state.piece.flaws.length} ${state.piece.flaws.length === 1 ? 'flaw' : 'flaws'}`
     const meter = app.querySelector<HTMLElement>('.meter i')
     if (meter) meter.style.width = `${pct}%`
   }
   const finish = app.querySelector<HTMLButtonElement>('[data-action="finish"]')
-  if (finish) finish.disabled = progress() < 0.62
+  if (finish) finish.disabled = !finishReady()
   paintPower()
 }
 

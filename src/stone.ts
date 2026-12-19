@@ -40,9 +40,20 @@ export type StrikeResult = {
 }
 
 let activePoint: PointId = 'clovis'
+let freestyle = false
+const FREESTYLE_FLOOR = 0.24
 
 export function setActivePoint(id: PointId): void {
   activePoint = id
+  freestyle = false
+}
+
+export function setFreestyle(on: boolean): void {
+  freestyle = on
+}
+
+export function isFreestyle(): boolean {
+  return freestyle
 }
 
 export function angleAt(index: number): number {
@@ -106,12 +117,14 @@ export function createPiece(seed: number): StonePiece {
 export function massOutside(piece: StonePiece): number {
   let mass = 0
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
-    mass += Math.max(0, piece.radii[i] - targetRadius(angleAt(i)))
+    const limit = freestyle ? FREESTYLE_FLOOR : targetRadius(angleAt(i))
+    mass += Math.max(0, piece.radii[i] - limit)
   }
   return mass
 }
 
 export function massOvercut(piece: StonePiece): number {
+  if (freestyle) return 0
   let mass = 0
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
     mass += Math.max(0, targetRadius(angleAt(i)) - piece.radii[i])
@@ -131,7 +144,8 @@ export function excessAt(piece: StonePiece, index: number): number {
   for (let offset = -4; offset <= 4; offset += 1) {
     const i = (index + offset + SAMPLE_COUNT) % SAMPLE_COUNT
     const w = 1 - Math.abs(offset) / 5
-    total += Math.max(0, piece.radii[i] - targetRadius(angleAt(i))) * w
+    const limit = freestyle ? FREESTYLE_FLOOR : targetRadius(angleAt(i))
+    total += Math.max(0, piece.radii[i] - limit) * w
     weight += w
   }
   return total / weight
@@ -231,7 +245,9 @@ export function applyStrike(
       title: powerError > 0.16 ? 'Overshot flake' : 'Hinge fracture',
       detail:
         powerError > 0.16
-          ? 'The blow carried too far and bit inside the line you were keeping.'
+          ? freestyle
+            ? 'The blow carried too far and bit deeper than this edge could spare.'
+            : 'The blow carried too far and bit inside the line you were keeping.'
           : 'The flake hinged out and left a rounded scar instead of a clean run.',
       quality: accuracy * 0.5,
     }
@@ -276,6 +292,24 @@ export function gradePiece(piece: StonePiece, startMass: number): {
   const symmetry = symmetryError(piece)
   const flawPenalty = piece.flaws.length * 2.4
   const thinBonus = (1 - piece.thickness) * 18
+
+  if (freestyle) {
+    const worked = clamp(1 - leftover, 0, 1)
+    const raw =
+      22 +
+      worked * 34 +
+      thinBonus +
+      Math.min(12, piece.cleanFlakes * 0.45) -
+      symmetry * 34 -
+      flawPenalty
+    const score = Math.round(clamp(raw, 0, 100))
+    return {
+      score,
+      title: score >= 80 ? 'A freestyle point' : score >= 60 ? 'A freestyle biface' : 'A freestyle blank',
+      detail: 'No set outline. The grade follows symmetry, thickness, and how clean the scars ran.',
+    }
+  }
+
   const raw =
     100 -
     leftover * 70 -
@@ -338,10 +372,14 @@ function removeFlake(
     const delta = angleDelta(angleAt(i), spot.angle)
     if (delta > width) continue
     const falloff = Math.cos((delta / width) * (Math.PI / 2)) ** 2
-    const target = targetRadius(angleAt(i))
-    const floor = allowOvercut ? target * 0.62 : Math.min(piece.radii[i], target + 0.012)
+    const target = freestyle ? FREESTYLE_FLOOR : targetRadius(angleAt(i))
+    const floor = freestyle
+      ? FREESTYLE_FLOOR
+      : allowOvercut
+        ? target * 0.62
+        : Math.min(piece.radii[i], target + 0.012)
     const next = piece.radii[i] - depth * falloff
-    if (next < target - 0.01) overcut = true
+    if (!freestyle && next < target - 0.01) overcut = true
     piece.radii[i] = Math.max(floor, next)
   }
   piece.scars.push({
@@ -365,8 +403,8 @@ function nick(piece: StonePiece, spot: StrikeSpot, depth: number): void {
 
 function isSnapped(piece: StonePiece): boolean {
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
-    const target = targetRadius(angleAt(i))
-    if (piece.radii[i] < target * 0.58) return true
+    const target = freestyle ? FREESTYLE_FLOOR : targetRadius(angleAt(i))
+    if (piece.radii[i] < (freestyle ? 0.2 : target * 0.58)) return true
   }
   return piece.thickness < 0.16
 }

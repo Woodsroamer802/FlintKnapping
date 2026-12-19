@@ -142,7 +142,7 @@ export const TOOLS: ToolDef[] = [
     blurb: 'Pressed, not struck. Small flakes for the edge, the tip, and the last corrections.',
     minBite: 0.014,
     maxBite: 0.06,
-    scarWidth: 0.24,
+    scarWidth: 0.13,
     thinning: 0.05,
     windowScale: 0.84,
   },

@@ -1,0 +1,300 @@
+:root {
+  color: #f6efe4;
+  background: #1c1611;
+  font-family: "Nunito Sans", "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --ink: #f6efe4;
+  --muted: #d2c3ae;
+  --line: rgba(246, 239, 228, 0.14);
+  --panel: #2a2118;
+  --ember: #d06a32;
+  --ember-dark: #9a4520;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top, rgba(208, 106, 50, 0.16), transparent 32%),
+    #1c1611;
+}
+
+button, canvas { font: inherit; }
+
+button { cursor: pointer; }
+
+#app { min-height: 100dvh; }
+
+.shell {
+  width: min(980px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+.title-shell {
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+}
+
+.hero-card, .choice, .coach, .power-panel, .hud {
+  background: rgba(42, 33, 24, 0.92);
+  border: 1px solid var(--line);
+}
+
+.hero-card {
+  padding: 32px 28px;
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: #e0b089;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-family: Fraunces, Palatino, serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+}
+
+.lede, .note, .hint, .choice-copy span, .power-help, .hud p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.lede { font-size: 1.05rem; max-width: 62ch; }
+
+.steps {
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.steps strong { color: var(--ink); }
+
+.topbar, .play-top, .footer-actions, .play-actions, .power-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 14px;
+  text-align: left;
+  color: inherit;
+  padding: 14px;
+  border-radius: 18px;
+}
+
+.choice.selected {
+  border-color: #e0b089;
+  box-shadow: inset 0 0 0 1px #e0b089;
+}
+
+.choice-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.choice-copy strong { font-size: 1.05rem; }
+
+.choice-kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e0b089 !important;
+}
+
+.swatch, .tool-mark {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+}
+
+.swatch {
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255,255,255,0.28), transparent 28%),
+    linear-gradient(160deg, var(--cortex), var(--stone) 42%, var(--stone-dark));
+}
+
+.tool-mark { background: #3b2d22; position: relative; overflow: hidden; }
+.tool-mark::after {
+  content: "";
+  position: absolute;
+  inset: 18px 28px;
+  border-radius: 40% 40% 30% 30%;
+  background: #c4b49a;
+}
+.tool-mark[data-tool-mark="billet"]::after { background: #d9c7a2; inset: 16px 30px 14px; border-radius: 20px 20px 8px 8px; }
+.tool-mark[data-tool-mark="bopper"]::after { background: #c47845; inset: 22px 16px; border-radius: 999px; }
+.tool-mark[data-tool-mark="flaker"]::after { background: #efe2c8; inset: 12px 32px; border-radius: 999px; }
+
+.primary, .secondary, .ghost {
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 18px;
+}
+
+.primary {
+  background: var(--ember);
+  color: #fff8f2;
+  font-weight: 700;
+}
+
+.primary:disabled, .secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.secondary, .ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.footer-actions, .play-actions {
+  margin-top: 18px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.play-shell {
+  width: min(920px, 100%);
+  margin: 0 auto;
+  height: 100dvh;
+  padding: 12px 16px calc(10px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-rows: auto auto minmax(180px, 1fr) auto auto auto;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.play-top h1 { font-size: clamp(1.15rem, 3vw, 1.7rem); margin: 0; }
+
+.hud, .power-panel {
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
+.hud span, .power-labels {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e0b089;
+}
+
+.meter {
+  margin-top: 6px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c9844a, #f0d2a2);
+}
+
+.stage-wrap {
+  position: relative;
+  min-height: 0;
+}
+
+#bench {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 22px;
+  touch-action: none;
+  background: #24180f;
+}
+
+.result-stage { min-height: 280px; }
+.result-stage #bench { height: min(42dvh, 380px); }
+
+.coach {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 14px;
+  border-radius: 16px;
+}
+
+.coach p { margin: 0 0 12px; }
+
+.power-panel { opacity: 0.72; }
+.power-panel.live { opacity: 1; border-color: #e0b089; }
+
+.power-bar {
+  position: relative;
+  height: 28px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #1a140f;
+  overflow: hidden;
+}
+
+.power-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #d7a441;
+  opacity: 0;
+}
+
+.power-panel.live .power-zone { opacity: 1; }
+
+.power-slider {
+  position: absolute;
+  top: 3px;
+  width: 16px;
+  height: 22px;
+  margin-left: -8px;
+  border-radius: 4px;
+  background: #f6efe4;
+  box-shadow: 0 0 0 2px #2a2118;
+}
+
+.power-help, .hint { margin: 8px 0 0; font-size: 0.92rem; }
+
+.score {
+  font-family: Fraunces, Palatino, serif;
+  font-size: 3rem;
+  margin: 0;
+}
+
+.score span { font-size: 1.2rem; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .choice-grid { grid-template-columns: 1fr; }
+  .hero-card { padding: 24px 18px; }
+  .play-top { align-items: flex-start; }
+  .play-shell { padding-inline: 10px; }
+  .play-top { gap: 8px; }
+  .hud p, .hint, .power-help { font-size: 0.84rem; }
+  .choice { grid-template-columns: 56px 1fr; }
+  .swatch, .tool-mark { width: 56px; height: 56px; }
+}

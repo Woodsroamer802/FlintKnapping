@@ -1,0 +1,382 @@
+import type { StoneDef, ToolDef } from './data.ts'
+
+export const SAMPLE_COUNT = 128
+
+export type Scar = {
+  angle: number
+  depth: number
+  width: number
+  quality: number
+}
+
+export type Flaw = {
+  angle: number
+  kind: 'step' | 'hinge' | 'nick'
+}
+
+export type StonePiece = {
+  radii: number[]
+  original: number[]
+  thickness: number
+  scars: Scar[]
+  flaws: Flaw[]
+  strikes: number
+  cleanFlakes: number
+  broken: boolean
+  breakAngle: number
+}
+
+export type StrikeSpot = {
+  index: number
+  angle: number
+}
+
+export type StrikeResult = {
+  kind: 'clean' | 'short' | 'hinge' | 'overshot' | 'glance' | 'shatter'
+  title: string
+  detail: string
+  quality: number
+}
+
+const TIP = -Math.PI / 2
+
+export function angleAt(index: number): number {
+  return (index / SAMPLE_COUNT) * Math.PI * 2 - Math.PI
+}
+
+export function indexAt(angle: number): number {
+  const wrapped = wrapAngle(angle)
+  const t = (wrapped + Math.PI) / (Math.PI * 2)
+  return Math.round(t * SAMPLE_COUNT) % SAMPLE_COUNT
+}
+
+export function wrapAngle(angle: number): number {
+  let a = angle
+  while (a <= -Math.PI) a += Math.PI * 2
+  while (a > Math.PI) a -= Math.PI * 2
+  return a
+}
+
+export function angleDelta(a: number, b: number): number {
+  return Math.abs(wrapAngle(a - b))
+}
+
+export function targetRadius(angle: number): number {
+  const fromTip = angleDelta(angle, TIP)
+  const t = fromTip / Math.PI
+  const tip = 1.02
+  const shoulder = 0.62
+  const belly = 0.54
+  const base = 0.46
+  if (t < 0.16) return lerp(tip, shoulder, smooth(t / 0.16))
+  if (t < 0.42) return lerp(shoulder, belly, smooth((t - 0.16) / 0.26))
+  if (t < 0.78) return lerp(belly, 0.5, smooth((t - 0.42) / 0.36))
+  return lerp(0.5, base, smooth((t - 0.78) / 0.22))
+}
+
+export function createPiece(seed: number): StonePiece {
+  const radii: number[] = []
+  const original: number[] = []
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const angle = angleAt(i)
+    const wobble =
+      0.035 * Math.sin(angle * 3 + seed) +
+      0.022 * Math.sin(angle * 5 - seed * 1.7) +
+      0.012 * Math.cos(angle * 8 + seed * 0.4)
+    const radius = 1.2 + wobble
+    radii.push(radius)
+    original.push(radius)
+  }
+  return {
+    radii,
+    original,
+    thickness: 1,
+    scars: [],
+    flaws: [],
+    strikes: 0,
+    cleanFlakes: 0,
+    broken: false,
+    breakAngle: 0,
+  }
+}
+
+export function massOutside(piece: StonePiece): number {
+  let mass = 0
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    mass += Math.max(0, piece.radii[i] - targetRadius(angleAt(i)))
+  }
+  return mass
+}
+
+export function massOvercut(piece: StonePiece): number {
+  let mass = 0
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    mass += Math.max(0, targetRadius(angleAt(i)) - piece.radii[i])
+  }
+  return mass
+}
+
+export function progressOf(piece: StonePiece, startMass: number): number {
+  const outline = 1 - massOutside(piece) / Math.max(startMass, 0.001)
+  const thin = 1 - piece.thickness
+  return clamp(outline * 0.78 + thin * 0.22, 0, 1)
+}
+
+export function excessAt(piece: StonePiece, index: number): number {
+  let total = 0
+  let weight = 0
+  for (let offset = -4; offset <= 4; offset += 1) {
+    const i = (index + offset + SAMPLE_COUNT) % SAMPLE_COUNT
+    const w = 1 - Math.abs(offset) / 5
+    total += Math.max(0, piece.radii[i] - targetRadius(angleAt(i))) * w
+    weight += w
+  }
+  return total / weight
+}
+
+export function nearestEdge(
+  piece: StonePiece,
+  x: number,
+  y: number,
+): { index: number; distance: number; radius: number } {
+  const radius = Math.hypot(x, y)
+  const angle = Math.atan2(y, x)
+  const index = indexAt(angle)
+  return {
+    index,
+    distance: Math.abs(radius - piece.radii[index]),
+    radius,
+  }
+}
+
+export function idealPower(tool: ToolDef, stone: StoneDef, excess: number): number {
+  const needed = excess * (0.82 + stone.toughness * 0.28)
+  const span = tool.maxBite - tool.minBite
+  return clamp((needed - tool.minBite) / span, 0.08, 0.94)
+}
+
+export function biteFor(tool: ToolDef, power: number): number {
+  return tool.minBite + power * (tool.maxBite - tool.minBite)
+}
+
+export function applyStrike(
+  piece: StonePiece,
+  stone: StoneDef,
+  tool: ToolDef,
+  spot: StrikeSpot,
+  accuracy: number,
+  power: number,
+  ideal: number,
+): StrikeResult {
+  piece.strikes += 1
+  const powerError = power - ideal
+  const absPower = Math.abs(powerError)
+  const excess = excessAt(piece, spot.index)
+
+  if (accuracy < 0.28) {
+    nick(piece, spot, 0.012)
+    piece.flaws.push({ angle: spot.angle, kind: 'nick' })
+    return {
+      kind: 'glance',
+      title: 'Glancing blow',
+      detail: 'The strike landed off the platform. Only a chip came away.',
+      quality: accuracy,
+    }
+  }
+
+  const shatterRisk =
+    stone.brittleness * Math.max(0, powerError) * (1.15 - piece.thickness) * (accuracy < 0.55 ? 1.25 : 1)
+  if (powerError > 0.28 && shatterRisk > 0.42) {
+    piece.broken = true
+    piece.breakAngle = spot.angle
+    return {
+      kind: 'shatter',
+      title: 'The stone broke',
+      detail: 'Too much force ran through a thin section and the piece split.',
+      quality: 0,
+    }
+  }
+
+  if (powerError < -0.2 || (absPower > 0.14 && powerError < 0 && accuracy < 0.62)) {
+    const depth = biteFor(tool, power) * 0.28 * accuracy
+    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false)
+    piece.flaws.push({ angle: spot.angle, kind: 'step' })
+    return {
+      kind: 'short',
+      title: 'Step fracture',
+      detail: 'The blow was light. The flake stopped short and left a step on the face.',
+      quality: accuracy * 0.4,
+    }
+  }
+
+  if (powerError > 0.16 || (accuracy < 0.5 && powerError > 0.05)) {
+    const depth = biteFor(tool, power) * (0.7 + stone.flakeEase * 0.2)
+    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true)
+    piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
+    if (over && isSnapped(piece)) {
+      piece.broken = true
+      piece.breakAngle = spot.angle
+      return {
+        kind: 'shatter',
+        title: 'The edge gave way',
+        detail: 'The flake drove past the line and the point snapped.',
+        quality: 0,
+      }
+    }
+    return {
+      kind: powerError > 0.16 ? 'overshot' : 'hinge',
+      title: powerError > 0.16 ? 'Overshot flake' : 'Hinge fracture',
+      detail:
+        powerError > 0.16
+          ? 'The blow carried too far and bit inside the line you were keeping.'
+          : 'The flake hinged out and left a rounded scar instead of a clean run.',
+      quality: accuracy * 0.5,
+    }
+  }
+
+  const quality = clamp(accuracy * 0.62 + (1 - absPower / 0.16) * 0.38, 0, 1)
+  const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, Math.min(power, ideal + 0.04)))
+  const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25))
+  removeFlake(piece, spot, tool, depth, quality, false)
+  piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
+  if (quality > 0.72) piece.cleanFlakes += 1
+
+  if (isSnapped(piece)) {
+    piece.broken = true
+    piece.breakAngle = spot.angle
+    return {
+      kind: 'shatter',
+      title: 'The point snapped',
+      detail: 'Too much stone came off a narrow section.',
+      quality: 0,
+    }
+  }
+
+  return {
+    kind: 'clean',
+    title: quality > 0.86 ? 'Clean flake' : 'Flake ran',
+    detail:
+      quality > 0.86
+        ? 'The flake followed the face and left a smooth scar.'
+        : 'Stone came away, with a slightly uneven scar.',
+    quality,
+  }
+}
+
+export function gradePiece(piece: StonePiece, startMass: number): {
+  score: number
+  title: string
+  detail: string
+} {
+  const leftover = massOutside(piece) / Math.max(startMass, 0.001)
+  const overcut = massOvercut(piece)
+  const symmetry = symmetryError(piece)
+  const flawPenalty = piece.flaws.length * 2.4
+  const thinBonus = (1 - piece.thickness) * 18
+  const raw =
+    100 -
+    leftover * 70 -
+    overcut * 38 -
+    symmetry * 26 -
+    flawPenalty +
+    thinBonus +
+    Math.min(8, piece.cleanFlakes * 0.35)
+  const score = Math.round(clamp(raw, 0, 100))
+
+  if (score >= 88) {
+    return {
+      score,
+      title: 'A finished point',
+      detail: 'The edges meet, the faces are thin, and the scars run clean.',
+    }
+  }
+  if (score >= 74) {
+    return {
+      score,
+      title: 'A serviceable point',
+      detail: 'It would hunt. A few scars still stand proud of the face.',
+    }
+  }
+  if (score >= 56) {
+    return {
+      score,
+      title: 'A rough biface',
+      detail: 'The shape is there. The edges and the thickness still need work.',
+    }
+  }
+  return {
+    score,
+    title: 'A worked blank',
+    detail: 'Stone came off, but the piece never settled into a point.',
+  }
+}
+
+export function symmetryError(piece: StonePiece): number {
+  let error = 0
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const angle = angleAt(i)
+    const mirror = indexAt(Math.PI - angle)
+    error += Math.abs(piece.radii[i] - piece.radii[mirror])
+  }
+  return error / SAMPLE_COUNT
+}
+
+function removeFlake(
+  piece: StonePiece,
+  spot: StrikeSpot,
+  tool: ToolDef,
+  depth: number,
+  quality: number,
+  allowOvercut: boolean,
+): boolean {
+  const width = tool.scarWidth * (0.75 + quality * 0.35)
+  let overcut = false
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const delta = angleDelta(angleAt(i), spot.angle)
+    if (delta > width) continue
+    const falloff = Math.cos((delta / width) * (Math.PI / 2)) ** 2
+    const target = targetRadius(angleAt(i))
+    const floor = allowOvercut ? target * 0.62 : Math.min(piece.radii[i], target + 0.012)
+    const next = piece.radii[i] - depth * falloff
+    if (next < target - 0.01) overcut = true
+    piece.radii[i] = Math.max(floor, next)
+  }
+  piece.scars.push({
+    angle: spot.angle,
+    depth,
+    width,
+    quality,
+  })
+  if (piece.scars.length > 48) piece.scars.shift()
+  return overcut
+}
+
+function nick(piece: StonePiece, spot: StrikeSpot, depth: number): void {
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const delta = angleDelta(angleAt(i), spot.angle)
+    if (delta > 0.12) continue
+    const falloff = 1 - delta / 0.12
+    piece.radii[i] = Math.max(0.2, piece.radii[i] - depth * falloff)
+  }
+}
+
+function isSnapped(piece: StonePiece): boolean {
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const target = targetRadius(angleAt(i))
+    if (piece.radii[i] < target * 0.58) return true
+  }
+  return piece.thickness < 0.16
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t
+}
+
+function smooth(t: number): number {
+  const x = clamp(t, 0, 1)
+  return x * x * (3 - 2 * x)
+}
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}

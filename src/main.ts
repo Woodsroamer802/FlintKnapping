@@ -967,7 +967,8 @@ function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneD
     const r = radiusAt(current, scar.angle)
     const reach = scarReach(scar)
     const pressure = scar.tool === 'flaker' || scar.length !== undefined
-    const inset = pressure ? 0.42 : scar.tool === 'hammerstone' ? 0.8 : 1.05
+    const overhang = scar.tool === 'hammerstone' ? 1.22 : 1.34
+    const inset = pressure ? 0.42 : overhang - 0.18
     const cx = Math.cos(scar.angle) * (r - reach * inset)
     const cy = Math.sin(scar.angle) * (r - reach * inset)
 
@@ -1026,11 +1027,11 @@ function drawHammerScar(
   c.fillStyle = def.scar
   c.globalAlpha = 0.78 + scar.quality * 0.18
   c.beginPath()
-  c.moveTo(long * 0.92, 0)
-  c.bezierCurveTo(long * 0.55, wide * 0.22, long * 0.2, wide * 1.05, -long * 0.18, wide * 0.92)
-  c.quadraticCurveTo(-long * 0.72, wide * 0.55, -long * 0.58, 0)
-  c.quadraticCurveTo(-long * 0.72, -wide * 0.55, -long * 0.18, -wide * 0.92)
-  c.bezierCurveTo(long * 0.2, -wide * 1.05, long * 0.55, -wide * 0.22, long * 0.92, 0)
+  c.moveTo(-long * 1.08, wide * 0.78)
+  c.bezierCurveTo(-long * 0.4, wide * 1.02, long * 0.22, wide * 0.92, long * 0.52, wide * 0.62)
+  c.quadraticCurveTo(long * 1.02, 0, long * 0.52, -wide * 0.62)
+  c.bezierCurveTo(long * 0.22, -wide * 0.92, -long * 0.4, -wide * 1.02, -long * 1.08, -wide * 0.78)
+  c.quadraticCurveTo(-long * 1.22, 0, -long * 1.08, wide * 0.78)
   c.closePath()
   c.fill()
 
@@ -1042,14 +1043,14 @@ function drawHammerScar(
   c.fillStyle = 'rgba(20, 12, 8, 0.28)'
   c.globalAlpha = 0.85
   c.beginPath()
-  c.ellipse(long * 0.42, 0, long * 0.28, wide * 0.42, 0, 0, Math.PI * 2)
+  c.ellipse(-long * 0.42, 0, long * 0.26, wide * 0.4, 0, 0, Math.PI * 2)
   c.fill()
 
   c.strokeStyle = 'rgba(40, 24, 16, 0.55)'
   c.lineWidth = 0.01
   for (const ring of [0.34, 0.58]) {
     c.beginPath()
-    c.ellipse(long * 0.18, 0, long * ring, wide * ring * 0.78, 0, Math.PI * 0.2, Math.PI * 1.8)
+    c.ellipse(-long * 0.08, 0, long * ring, wide * ring * 0.78, 0, Math.PI * 0.2, Math.PI * 1.8)
     c.stroke()
   }
 }
@@ -1063,17 +1064,15 @@ function drawBilletScar(
   const copper = scar.tool === 'bopper'
   const wide = scar.width * (copper ? 0.62 : 0.78)
   const long = reach
-  const tip = copper ? 0.55 : 0.38
 
   c.fillStyle = def.scar
   c.globalAlpha = 0.64 + scar.quality * 0.24
   c.beginPath()
-  c.moveTo(long * 0.96, 0)
-  c.bezierCurveTo(long * 0.62, wide * 0.18, long * 0.28, wide * 0.72, -long * 0.08, wide)
-  c.quadraticCurveTo(-long * tip, wide * 0.92, -long * 0.82, wide * 0.28)
-  c.quadraticCurveTo(-long * 1.02, 0, -long * 0.82, -wide * 0.28)
-  c.quadraticCurveTo(-long * tip, -wide * 0.92, -long * 0.08, -wide)
-  c.bezierCurveTo(long * 0.28, -wide * 0.72, long * 0.62, -wide * 0.18, long * 0.96, 0)
+  c.moveTo(-long * 1.2, wide * 0.68)
+  c.bezierCurveTo(-long * 0.35, wide * 0.98, long * 0.28, wide * 0.82, long * 0.58, wide * 0.52)
+  c.quadraticCurveTo(long * 1.05, 0, long * 0.58, -wide * 0.52)
+  c.bezierCurveTo(long * 0.28, -wide * 0.82, -long * 0.35, -wide * 0.98, -long * 1.2, -wide * 0.68)
+  c.quadraticCurveTo(-long * 1.34, 0, -long * 1.2, wide * 0.68)
   c.closePath()
   c.fill()
 
@@ -1086,11 +1085,11 @@ function drawBilletScar(
   c.lineWidth = copper ? 0.005 : 0.006
   const ripples = copper ? [0.22, 0.4, 0.58, 0.74] : [0.18, 0.32, 0.46, 0.6, 0.74, 0.88]
   for (const along of ripples) {
-    const x = long * 0.55 - long * 1.35 * along
-    const spread = wide * (0.28 + along * 0.62)
+    const x = long * 0.62 - long * 1.45 * along
+    const spread = wide * (0.42 + Math.sin(along * Math.PI) * 0.42)
     c.beginPath()
     c.moveTo(x, -spread)
-    c.quadraticCurveTo(x - long * 0.06, 0, x, spread)
+    c.quadraticCurveTo(x + long * 0.05, 0, x, spread)
     c.stroke()
   }
 }

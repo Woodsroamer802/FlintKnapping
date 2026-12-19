@@ -15,6 +15,10 @@ A clean strike needs both checks. A light blow leaves a step. A heavy blow can h
 
 When the piece is far enough along, use **Set the point down** to grade it.
 
+## iPhone
+
+Open the game in Safari. Tap Share, then Add to Home Screen. From the Home Screen it opens full screen and plays with taps.
+
 ## Run locally
 
 ```bash

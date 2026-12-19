@@ -141,6 +141,7 @@ function titleView(): string {
           <li><strong>Hit the colored band.</strong> A square slides along the bar. Tap while it sits on the color. That sets the power.</li>
         </ol>
         <p class="note">As the point comes along, the red dot moves faster and the colored band gets smaller.</p>
+        <p class="note">On iPhone, open this in Safari, tap Share, then Add to Home Screen. It plays full screen from there.</p>
         <button class="primary" data-action="start" type="button">Pick a stone</button>
       </section>
     </main>
@@ -422,7 +423,7 @@ function mountCanvas(): void {
   if (!canvas) return
   ctx = canvas.getContext('2d')
   resizeCanvas()
-  canvas.addEventListener('pointerdown', onCanvasPointer)
+  canvas.addEventListener('pointerdown', onCanvasPointer, { passive: false })
   startLoop()
   paintPower()
 }
@@ -898,8 +899,21 @@ function updatePlayChrome(): void {
   paintPower()
 }
 
-window.addEventListener('resize', () => {
+function syncAppHeight(): void {
+  const height = window.visualViewport?.height ?? window.innerHeight
+  document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`)
   if (canvas) resizeCanvas()
+}
+
+syncAppHeight()
+window.addEventListener('resize', syncAppHeight)
+window.visualViewport?.addEventListener('resize', syncAppHeight)
+window.visualViewport?.addEventListener('scroll', syncAppHeight)
+
+window.addEventListener('pointerdown', () => unlockAudio(), { passive: true })
+
+document.addEventListener('gesturestart', (event) => {
+  event.preventDefault()
 })
 
 window.addEventListener('keydown', (event) => {
@@ -910,13 +924,24 @@ window.addEventListener('keydown', (event) => {
   else if (state.phase === 'accuracy' || state.phase === 'power') resolveTap()
 })
 
-window.addEventListener('pointerdown', (event) => {
-  if (state.screen !== 'play') return
-  if (state.phase !== 'accuracy' && state.phase !== 'power') return
-  const target = event.target
-  if (target instanceof Element && target.closest('button')) return
-  unlockAudio()
-  resolveTap()
-})
+window.addEventListener(
+  'pointerdown',
+  (event) => {
+    if (state.screen !== 'play') return
+    if (state.phase !== 'accuracy' && state.phase !== 'power') return
+    const target = event.target
+    if (target instanceof Element && target.closest('button')) return
+    event.preventDefault()
+    unlockAudio()
+    resolveTap()
+  },
+  { passive: false },
+)
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js')
+  })
+}
 
 render()

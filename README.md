@@ -2,6 +2,23 @@
 
 A bench game about shaping a stone point. Pick a stone and a tool, set the strike, then time two checks: accuracy and power.
 
+## Open in Xcode
+
+1. On a Mac, clone this repository.
+2. Open `FlintKnapping.xcodeproj` in Xcode. Open the project file, not just the folder.
+3. Choose an iPhone simulator, or a connected iPhone.
+4. If you use a physical iPhone, select the FlintKnapping target, open Signing & Capabilities, and choose your Team.
+5. Press Run.
+
+The iOS app already includes the built game, so you can run it from Xcode without installing Node. After changing the game code, rebuild the bundled copy with:
+
+```bash
+npm install
+npm run build:ios
+```
+
+Then run the app from Xcode again.
+
 ## Play
 
 1. Choose a stone. Obsidian flakes easily and breaks easily. Quartzite is stubborn.

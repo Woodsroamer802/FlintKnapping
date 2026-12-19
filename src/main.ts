@@ -18,6 +18,7 @@ import {
   createPiece,
   excessAt,
   gradePiece,
+  idealLength,
   idealPower,
   massOutside,
   nearestEdge,
@@ -32,7 +33,7 @@ import {
 } from './stone.ts'
 
 type Screen = 'title' | 'stone' | 'point' | 'tool' | 'play' | 'result'
-type Phase = 'place' | 'accuracy' | 'power' | 'resolve'
+type Phase = 'place' | 'accuracy' | 'power' | 'length' | 'resolve'
 
 type Particle = {
   x: number
@@ -62,7 +63,9 @@ const state = {
   spot: null as StrikeSpot | null,
   accuracy: 0,
   power: 0,
+  length: 0.5,
   ideal: 0.5,
+  idealLength: 0.55,
   result: null as StrikeResult | null,
   grade: null as ReturnType<typeof gradePiece> | null,
   lockUntil: 0,
@@ -78,6 +81,7 @@ const motion = {
   slider: 0,
   sliderDir: 1,
   circleR: 64,
+  aimR: 64,
   targetR: 7,
   dotR: 8,
 }
@@ -128,6 +132,15 @@ function powerWindow(): number {
   return Math.max(0.045, base * (1 - progress() * 0.72))
 }
 
+function lengthWindow(): number {
+  const base = 0.18 * tool().windowScale * (0.72 + stone().flakeEase * 0.28)
+  return Math.max(0.04, base * (1 - progress() * 0.72))
+}
+
+function pressureFlaking(): boolean {
+  return state.toolId === 'flaker'
+}
+
 function render(): void {
   stopLoop()
   canvas = null
@@ -155,6 +168,7 @@ function titleView(): string {
           <li><strong>Place the circle.</strong> Tap the edge where the flake should start. The dot in the center is the target.</li>
           <li><strong>Catch the red dot.</strong> It bounces inside the circle. Tap when it covers the center spot.</li>
           <li><strong>Hit the colored band.</strong> A square slides along the bar. Tap while it sits on the color. That sets the power.</li>
+          <li><strong>Set the flake length.</strong> With the pressure flaker, the bar comes back. Tap while the square is on the color to set how far the flake runs.</li>
         </ol>
         <p class="note">As the point comes along, the red dot moves faster and the colored band gets smaller.</p>
         <p class="note">On iPhone, open this in Safari, tap Share, then Add to Home Screen. It plays full screen from there.</p>
@@ -167,7 +181,7 @@ function titleView(): string {
 function stoneView(): string {
   const cards = STONES.map(
     (item) => `
-      <button class="choice ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button">
+        <button class="choice stone-choice ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button">
         <span class="swatch" style="--stone:${item.body}; --stone-dark:${item.bodyDark}; --cortex:${item.cortex}"></span>
         <span class="choice-copy">
           <span class="choice-kicker">${item.origin}</span>
@@ -281,7 +295,9 @@ function playView(): string {
         ? 'Tap when the red dot covers the center'
         : state.phase === 'power'
           ? 'Tap when the square is on the color'
-          : (state.result?.title ?? 'Reading the flake')
+          : state.phase === 'length'
+            ? 'Tap when the square is on the length'
+            : (state.result?.title ?? 'Reading the flake')
 
   return `
     <main class="play-shell">
@@ -303,13 +319,13 @@ function playView(): string {
         <canvas id="bench" aria-label="Knapping bench"></canvas>
         ${state.coach ? coachView() : ''}
       </div>
-      <section class="power-panel ${state.phase === 'power' ? 'live' : ''}" id="power-panel">
-        <div class="power-labels"><span>Light</span><span>Power</span><span>Hard</span></div>
+      <section class="power-panel ${state.phase === 'power' || state.phase === 'length' ? 'live' : ''}" id="power-panel">
+        <div class="power-labels" id="bar-labels"><span>${state.phase === 'length' ? 'Short' : 'Light'}</span><span>${state.phase === 'length' ? 'Length' : 'Power'}</span><span>${state.phase === 'length' ? 'Long' : 'Hard'}</span></div>
         <div class="power-bar" id="power-bar">
           <i class="power-zone" id="power-zone"></i>
           <b class="power-slider" id="power-slider"></b>
         </div>
-        <p class="power-help">${state.phase === 'power' ? 'The colored band is the force this spot needs.' : 'The power bar appears after the accuracy tap.'}</p>
+        <p class="power-help">${barHelp()}</p>
       </section>
       <div class="play-actions">
         <button class="primary" data-action="strike" type="button" ${state.phase === 'place' && state.spot ? '' : 'disabled'}>Strike</button>
@@ -365,7 +381,16 @@ function hintText(): string {
   }
   if (state.phase === 'accuracy') return 'Watch the red dot. Tap anywhere when it covers the center.'
   if (state.phase === 'power') return 'The square keeps sliding. Tap while it overlaps the colored band.'
+  if (state.phase === 'length') return 'The square keeps sliding. Tap while it overlaps the length band.'
   return state.result?.detail ?? ''
+}
+
+function barHelp(): string {
+  if (state.phase === 'length') return 'The colored band is the flake length this edge needs.'
+  if (state.phase === 'power') return 'The colored band is the force this spot needs.'
+  return pressureFlaking()
+    ? 'Power comes after the accuracy tap. Flake length comes after power.'
+    : 'The power bar appears after the accuracy tap.'
 }
 
 function bind(): void {
@@ -516,12 +541,28 @@ function resizeCanvas(): void {
   layout.height = rect.height
   layout.cx = rect.width / 2
   layout.cy = rect.height / 2
-  motion.circleR = clamp(Math.min(rect.width, rect.height) * 0.11, 40, 68)
+  const shortSide = Math.min(rect.width, rect.height)
+  motion.circleR = clamp(shortSide * 0.11, 40, 68)
   const margin = motion.circleR + 10
   const fitted = Math.min((rect.width / 2 - margin) / 1.32, (rect.height / 2 - margin) / 1.32)
-  const room = Math.min(rect.width, rect.height) / 2 - 8
-  layout.scale = Math.max(36, Math.min(fitted * 1.25, room / 1.3))
+  const room = shortSide / 2 - 8
+  const previous = Math.min(fitted * 1.25, room / 1.3)
+  const stoneFit = (shortSide / 2 - 6) / 1.28
+  layout.scale = Math.max(36, Math.min(previous * 1.25, stoneFit))
+  motion.aimR = motion.circleR
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+}
+
+function fitAimCircle(): void {
+  if (!state.spot || !state.piece) {
+    motion.aimR = motion.circleR
+    return
+  }
+  const radius = state.piece.radii[state.spot.index] ?? 1
+  const x = layout.cx + Math.cos(state.spot.angle) * radius * layout.scale
+  const y = layout.cy + Math.sin(state.spot.angle) * radius * layout.scale
+  const room = Math.min(x, y, layout.width - x, layout.height - y) - 4
+  motion.aimR = Math.max(18, Math.min(motion.circleR, room))
 }
 
 function onCanvasPointer(event: PointerEvent): void {
@@ -545,6 +586,7 @@ function onCanvasPointer(event: PointerEvent): void {
     return
   }
   state.spot = { index: edge.index, angle: angleAt(edge.index) }
+  fitAimCircle()
   playPlace()
   updatePlayChrome()
 }
@@ -553,7 +595,8 @@ function startAccuracy(): void {
   if (state.phase !== 'place' || !state.spot || state.coach) return
   state.phase = 'accuracy'
   state.lockUntil = performance.now() + 280
-  const bound = motion.circleR - motion.dotR - 2
+  fitAimCircle()
+  const bound = motion.aimR - motion.dotR - 2
   const angle = Math.random() * Math.PI * 2
   motion.dotX = Math.cos(angle) * bound * 0.72
   motion.dotY = Math.sin(angle) * bound * 0.72
@@ -569,7 +612,7 @@ function resolveTap(): void {
   if (state.phase === 'accuracy') {
     const dist = Math.hypot(motion.dotX, motion.dotY)
     const cover = motion.dotR + motion.targetR + 4
-    const accuracy = clamp(1 - Math.max(0, dist - cover) / (motion.circleR * 0.92), 0, 1)
+    const accuracy = clamp(1 - Math.max(0, dist - cover) / (motion.aimR * 0.92), 0, 1)
     state.accuracy = accuracy
     if (accuracy < 0.28) playMiss()
     state.phase = 'power'
@@ -583,8 +626,27 @@ function resolveTap(): void {
   }
   if (state.phase === 'power') {
     state.power = motion.slider
+    if (pressureFlaking()) {
+      startLength()
+      return
+    }
+    settleStrike()
+    return
+  }
+  if (state.phase === 'length') {
+    state.length = motion.slider
     settleStrike()
   }
+}
+
+function startLength(): void {
+  state.phase = 'length'
+  state.lockUntil = performance.now() + 260
+  const index = state.spot?.index ?? 0
+  state.idealLength = idealLength(tool(), excessAt(piece(), index))
+  motion.slider = Math.random() < 0.5 ? 0 : 1
+  motion.sliderDir = motion.slider === 0 ? 1 : -1
+  updatePlayChrome()
 }
 
 function settleStrike(): void {
@@ -597,6 +659,8 @@ function settleStrike(): void {
     state.accuracy,
     state.power,
     state.ideal,
+    pressureFlaking() ? state.length : undefined,
+    pressureFlaking() ? state.idealLength : undefined,
   )
   state.result = result
   state.phase = 'resolve'
@@ -666,7 +730,7 @@ function update(dt: number): void {
   if (state.screen === 'play' && state.phase === 'accuracy') {
     motion.dotX += motion.dotVX * dt
     motion.dotY += motion.dotVY * dt
-    const bound = motion.circleR - motion.dotR - 2
+    const bound = motion.aimR - motion.dotR - 2
     const dist = Math.hypot(motion.dotX, motion.dotY)
     if (dist > bound && dist > 0) {
       const nx = motion.dotX / dist
@@ -679,8 +743,8 @@ function update(dt: number): void {
     }
   }
 
-  if (state.screen === 'play' && state.phase === 'power') {
-    motion.slider += motion.sliderDir * 0.72 * dt
+  if (state.screen === 'play' && (state.phase === 'power' || state.phase === 'length')) {
+    motion.slider += motion.sliderDir * (state.phase === 'length' ? 0.58 : 0.72) * dt
     if (motion.slider >= 1) {
       motion.slider = 1
       motion.sliderDir = -1
@@ -840,7 +904,7 @@ function drawCortex(c: CanvasRenderingContext2D, current: StonePiece, def: Stone
 function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneDef): void {
   for (const scar of current.scars) {
     const r = radiusAt(current, scar.angle)
-    const reach = Math.max(0.16, scar.depth * 2.4 + 0.12)
+    const reach = scar.length ?? Math.max(0.16, scar.depth * 2.4 + 0.12)
     const cx = Math.cos(scar.angle) * (r - reach * 0.42)
     const cy = Math.sin(scar.angle) * (r - reach * 0.42)
     const wide = scar.width * 0.72
@@ -857,7 +921,7 @@ function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneD
     c.fill()
 
     c.strokeStyle = 'rgba(255, 244, 220, 0.55)'
-    c.lineWidth = 0.012
+    c.lineWidth = Math.min(0.012, Math.max(0.004, wide * 0.45))
     c.globalAlpha = 0.9
     c.beginPath()
     c.ellipse(0, 0, long, wide, 0, 0, Math.PI * 2)
@@ -908,7 +972,7 @@ function drawAim(c: CanvasRenderingContext2D): void {
   c.strokeStyle = 'rgba(244, 232, 210, 0.9)'
   c.lineWidth = 2
   c.beginPath()
-  c.arc(x, y, motion.circleR, 0, Math.PI * 2)
+  c.arc(x, y, motion.aimR, 0, Math.PI * 2)
   c.stroke()
 
   c.fillStyle = '#f4e8d2'
@@ -956,8 +1020,10 @@ function paintPower(): void {
   const zone = document.querySelector<HTMLElement>('#power-zone')
   const slider = document.querySelector<HTMLElement>('#power-slider')
   if (!zone || !slider) return
-  const width = state.toolId ? powerWindow() : 0.2
-  const left = clamp(state.ideal - width / 2, 0, 1 - width)
+  const lengthPhase = state.phase === 'length'
+  const width = state.toolId ? (lengthPhase ? lengthWindow() : powerWindow()) : 0.2
+  const target = lengthPhase ? state.idealLength : state.ideal
+  const left = clamp(target - width / 2, 0, 1 - width)
   zone.style.left = `${left * 100}%`
   zone.style.width = `${width * 100}%`
   slider.style.left = `${motion.slider * 100}%`
@@ -976,19 +1042,23 @@ function updatePlayChrome(): void {
         ? 'Place the strike'
         : state.phase === 'accuracy'
           ? 'Tap when the red dot covers the center'
-          : state.phase === 'power'
-            ? 'Tap when the square is on the color'
+        : state.phase === 'power'
+          ? 'Tap when the square is on the color'
+          : state.phase === 'length'
+            ? 'Tap when the square is on the length'
             : (state.result?.title ?? 'Reading the flake')
   }
   if (hint) hint.textContent = hintText()
   if (strike) strike.disabled = !(state.phase === 'place' && Boolean(state.spot))
-  panel?.classList.toggle('live', state.phase === 'power')
-  if (help) {
-    help.textContent =
-      state.phase === 'power'
-        ? 'The colored band is the force this spot needs.'
-        : 'The power bar appears after the accuracy tap.'
+  panel?.classList.toggle('live', state.phase === 'power' || state.phase === 'length')
+  const labels = document.querySelector('#bar-labels')
+  if (labels) {
+    labels.innerHTML =
+      state.phase === 'length'
+        ? '<span>Short</span><span>Length</span><span>Long</span>'
+        : '<span>Light</span><span>Power</span><span>Hard</span>'
   }
+  if (help) help.textContent = barHelp()
   const hud = app.querySelector('.hud p')
   if (hud && state.piece) {
     const pct = Math.round(progress() * 100)
@@ -1023,14 +1093,14 @@ window.addEventListener('keydown', (event) => {
   if (state.screen !== 'play') return
   event.preventDefault()
   if (state.phase === 'place' && state.spot) startAccuracy()
-  else if (state.phase === 'accuracy' || state.phase === 'power') resolveTap()
+  else if (state.phase === 'accuracy' || state.phase === 'power' || state.phase === 'length') resolveTap()
 })
 
 window.addEventListener(
   'pointerdown',
   (event) => {
     if (state.screen !== 'play') return
-    if (state.phase !== 'accuracy' && state.phase !== 'power') return
+    if (state.phase !== 'accuracy' && state.phase !== 'power' && state.phase !== 'length') return
     const target = event.target
     if (target instanceof Element && target.closest('button')) return
     event.preventDefault()

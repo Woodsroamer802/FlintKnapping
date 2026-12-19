@@ -8,6 +8,7 @@ export type Scar = {
   depth: number
   width: number
   quality: number
+  length?: number
 }
 
 export type Flaw = {
@@ -176,6 +177,14 @@ export function biteFor(tool: ToolDef, power: number): number {
   return tool.minBite + power * (tool.maxBite - tool.minBite)
 }
 
+export function idealLength(tool: ToolDef, excess: number): number {
+  return clamp(0.3 + (excess / Math.max(tool.maxBite * 2.4, 0.01)) * 0.42, 0.22, 0.88)
+}
+
+export function pressureReach(length: number): number {
+  return 0.06 + clamp(length, 0, 1) * 0.34
+}
+
 export function applyStrike(
   piece: StonePiece,
   stone: StoneDef,
@@ -184,11 +193,17 @@ export function applyStrike(
   accuracy: number,
   power: number,
   ideal: number,
+  length?: number,
+  idealFlakeLength?: number,
 ): StrikeResult {
   piece.strikes += 1
   const powerError = power - ideal
   const absPower = Math.abs(powerError)
   const excess = excessAt(piece, spot.index)
+  const pressure = tool.id === 'flaker' && length !== undefined
+  const flakeLength = pressure ? clamp(length ?? 0.5, 0, 1) : undefined
+  const lengthError = pressure && idealFlakeLength !== undefined ? flakeLength! - idealFlakeLength : 0
+  const lengthScale = pressure ? 0.42 + flakeLength! * 0.7 : 1
 
   if (accuracy < 0.28) {
     nick(piece, spot, 0.012)
@@ -215,8 +230,8 @@ export function applyStrike(
   }
 
   if (powerError < -0.2 || (absPower > 0.14 && powerError < 0 && accuracy < 0.62)) {
-    const depth = biteFor(tool, power) * 0.28 * accuracy
-    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false)
+    const depth = biteFor(tool, power) * 0.28 * accuracy * lengthScale
+    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, flakeLength)
     piece.flaws.push({ angle: spot.angle, kind: 'step' })
     return {
       kind: 'short',
@@ -227,8 +242,8 @@ export function applyStrike(
   }
 
   if (powerError > 0.16 || (accuracy < 0.5 && powerError > 0.05)) {
-    const depth = biteFor(tool, power) * (0.7 + stone.flakeEase * 0.2)
-    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true)
+    const depth = biteFor(tool, power) * (0.7 + stone.flakeEase * 0.2) * lengthScale
+    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, flakeLength)
     piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
     if (over && isSnapped(piece)) {
       piece.broken = true
@@ -253,10 +268,47 @@ export function applyStrike(
     }
   }
 
-  const quality = clamp(accuracy * 0.62 + (1 - absPower / 0.16) * 0.38, 0, 1)
+  if (pressure && lengthError < -0.16) {
+    const depth = biteFor(tool, power) * 0.32 * accuracy * lengthScale
+    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, flakeLength)
+    piece.flaws.push({ angle: spot.angle, kind: 'step' })
+    return {
+      kind: 'short',
+      title: 'Short pressure flake',
+      detail: 'The flake stopped short of the length this edge needed and left a step.',
+      quality: accuracy * 0.45,
+    }
+  }
+
+  if (pressure && lengthError > 0.18) {
+    const depth = biteFor(tool, power) * (0.72 + stone.flakeEase * 0.16) * lengthScale
+    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, flakeLength)
+    piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
+    if (over && isSnapped(piece)) {
+      piece.broken = true
+      piece.breakAngle = spot.angle
+      return {
+        kind: 'shatter',
+        title: 'The edge gave way',
+        detail: 'The pressure flake ran too long and the point snapped.',
+        quality: 0,
+      }
+    }
+    return {
+      kind: 'overshot',
+      title: 'Flake ran long',
+      detail: 'The pressure flake traveled farther than this edge could spare.',
+      quality: accuracy * 0.5,
+    }
+  }
+
+  const lengthFit = pressure ? 1 - Math.abs(lengthError) / 0.18 : 1
+  const quality = pressure
+    ? clamp(accuracy * 0.5 + (1 - absPower / 0.16) * 0.32 + lengthFit * 0.18, 0, 1)
+    : clamp(accuracy * 0.62 + (1 - absPower / 0.16) * 0.38, 0, 1)
   const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, Math.min(power, ideal + 0.04)))
-  const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25))
-  removeFlake(piece, spot, tool, depth, quality, false)
+  const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25) * lengthScale)
+  removeFlake(piece, spot, tool, depth, quality, false, flakeLength)
   piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
   if (quality > 0.72) piece.cleanFlakes += 1
 
@@ -365,6 +417,7 @@ function removeFlake(
   depth: number,
   quality: number,
   allowOvercut: boolean,
+  length?: number,
 ): boolean {
   const width = tool.scarWidth * (0.75 + quality * 0.35)
   let overcut = false
@@ -387,6 +440,7 @@ function removeFlake(
     depth,
     width,
     quality,
+    length: length === undefined ? undefined : pressureReach(length),
   })
   if (piece.scars.length > 48) piece.scars.shift()
   return overcut

@@ -10,6 +10,7 @@ import {
   type ToolDef,
   type ToolId,
 } from './data.ts'
+import { POINTS, pointById, pointPreviewPath, type PointId } from './points.ts'
 import {
   angleAt,
   applyStrike,
@@ -21,13 +22,14 @@ import {
   massOutside,
   nearestEdge,
   progressOf,
+  setActivePoint,
   targetRadius,
   type StonePiece,
   type StrikeResult,
   type StrikeSpot,
 } from './stone.ts'
 
-type Screen = 'title' | 'stone' | 'tool' | 'play' | 'result'
+type Screen = 'title' | 'stone' | 'point' | 'tool' | 'play' | 'result'
 type Phase = 'place' | 'accuracy' | 'power' | 'resolve'
 
 type Particle = {
@@ -49,6 +51,7 @@ const SAMPLE_DRAW = 128
 const state = {
   screen: 'title' as Screen,
   stoneId: null as StoneId | null,
+  pointId: null as PointId | null,
   toolId: null as ToolId | null,
   piece: null as StonePiece | null,
   startMass: 1,
@@ -105,7 +108,7 @@ function progress(): number {
 }
 
 function dotSpeed(): number {
-  return 150 + progress() * 340
+  return (150 + progress() * 340) * 0.8
 }
 
 function powerWindow(): number {
@@ -120,6 +123,7 @@ function render(): void {
 
   if (state.screen === 'title') app.innerHTML = titleView()
   else if (state.screen === 'stone') app.innerHTML = stoneView()
+  else if (state.screen === 'point') app.innerHTML = pointView()
   else if (state.screen === 'tool') app.innerHTML = toolView()
   else if (state.screen === 'result') app.innerHTML = resultView()
   else app.innerHTML = playView()
@@ -172,7 +176,39 @@ function stoneView(): string {
       <p class="lede">Each piece breaks differently. Glass wants a light hand. Quartzite wants a heavier one.</p>
       <div class="choice-grid">${cards}</div>
       <div class="footer-actions">
-        <button class="primary" data-action="to-tool" type="button" ${state.stoneId ? '' : 'disabled'}>Choose a tool</button>
+        <button class="primary" data-action="to-point" type="button" ${state.stoneId ? '' : 'disabled'}>Choose a point</button>
+      </div>
+    </main>
+  `
+}
+
+function pointView(): string {
+  const cards = POINTS.map(
+    (item) => `
+      <button class="choice point-choice ${state.pointId === item.id ? 'selected' : ''}" data-point="${item.id}" type="button">
+        <svg class="point-preview" viewBox="-48 -52 96 104" aria-hidden="true">
+          <path d="${pointPreviewPath(item.id)}"></path>
+        </svg>
+        <span class="choice-copy">
+          <span class="choice-kicker">${item.place}</span>
+          <strong>${item.name}</strong>
+          <span>${item.blurb}</span>
+        </span>
+      </button>
+    `,
+  ).join('')
+
+  return `
+    <main class="shell">
+      <header class="topbar">
+        <button class="ghost" data-action="stone" type="button">Back</button>
+        <p class="eyebrow">${state.stoneId ? stoneById(state.stoneId).name : 'Point'}</p>
+      </header>
+      <h1>Choose the point</h1>
+      <p class="lede">The dashed line on the bench is the point you are working toward.</p>
+      <div class="choice-grid">${cards}</div>
+      <div class="footer-actions">
+        <button class="primary" data-action="to-tool" type="button" ${state.pointId ? '' : 'disabled'}>Choose a tool</button>
       </div>
     </main>
   `
@@ -192,7 +228,7 @@ function toolView(): string {
     `,
   ).join('')
 
-  const backAction = state.resumePlay ? 'resume' : 'stone'
+  const backAction = state.resumePlay ? 'resume' : 'point'
   const beginLabel = state.resumePlay ? 'Back to the bench' : 'Sit down to knap'
 
   return `
@@ -227,7 +263,7 @@ function playView(): string {
     <main class="play-shell">
       <header class="play-top">
         <div>
-          <p class="eyebrow">${stone().name} · ${tool().name}</p>
+          <p class="eyebrow">${stone().name} · ${pointById(state.pointId ?? 'clovis').name} · ${tool().name}</p>
           <h1>${phaseLabel}</h1>
         </div>
         <button class="ghost" data-action="leave" type="button">Leave bench</button>
@@ -314,6 +350,12 @@ function bind(): void {
       render()
     })
   })
+  app.querySelectorAll<HTMLButtonElement>('[data-point]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.pointId = button.dataset.point as PointId
+      render()
+    })
+  })
   app.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
     button.addEventListener('click', () => {
       state.toolId = button.dataset.tool as ToolId
@@ -337,7 +379,12 @@ function onAction(action: string): void {
     render()
     return
   }
-  if (action === 'to-tool' && state.stoneId) {
+  if (action === 'to-point' && state.stoneId) {
+    state.screen = 'point'
+    render()
+    return
+  }
+  if (action === 'to-tool' && state.stoneId && state.pointId) {
     state.screen = 'tool'
     render()
     return
@@ -349,7 +396,7 @@ function onAction(action: string): void {
     render()
     return
   }
-  if (action === 'begin' && state.stoneId && state.toolId) {
+  if (action === 'begin' && state.stoneId && state.pointId && state.toolId) {
     if (state.resumePlay && state.piece) {
       state.screen = 'play'
       state.phase = 'place'
@@ -397,6 +444,8 @@ function onAction(action: string): void {
 }
 
 function beginPiece(): void {
+  if (!state.pointId) return
+  setActivePoint(state.pointId)
   state.seed = Math.floor(Math.random() * 1000) + 1
   state.piece = createPiece(state.seed)
   state.startMass = massOutside(state.piece)
@@ -762,13 +811,37 @@ function drawCortex(c: CanvasRenderingContext2D, current: StonePiece, def: Stone
 function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneDef): void {
   for (const scar of current.scars) {
     const r = radiusAt(current, scar.angle)
-    const cx = Math.cos(scar.angle) * (r - scar.depth * 0.8)
-    const cy = Math.sin(scar.angle) * (r - scar.depth * 0.8)
+    const reach = Math.max(0.16, scar.depth * 2.4 + 0.12)
+    const cx = Math.cos(scar.angle) * (r - reach * 0.42)
+    const cy = Math.sin(scar.angle) * (r - reach * 0.42)
+    const wide = scar.width * 0.72
+    const long = reach
+
+    c.save()
+    c.translate(cx, cy)
+    c.rotate(scar.angle)
+
     c.fillStyle = def.scar
-    c.globalAlpha = 0.28 + scar.quality * 0.25
+    c.globalAlpha = 0.72 + scar.quality * 0.22
     c.beginPath()
-    c.ellipse(cx, cy, scar.width * 0.55, scar.depth * 1.8 + 0.04, scar.angle, 0, Math.PI * 2)
+    c.ellipse(0, 0, long, wide, 0, 0, Math.PI * 2)
     c.fill()
+
+    c.strokeStyle = 'rgba(255, 244, 220, 0.55)'
+    c.lineWidth = 0.012
+    c.globalAlpha = 0.9
+    c.beginPath()
+    c.ellipse(0, 0, long, wide, 0, 0, Math.PI * 2)
+    c.stroke()
+
+    c.strokeStyle = 'rgba(30, 20, 14, 0.45)'
+    c.lineWidth = 0.008
+    for (const ring of [0.38, 0.62, 0.84]) {
+      c.beginPath()
+      c.ellipse(long * 0.08, 0, long * ring, wide * ring, 0, Math.PI * 0.15, Math.PI * 1.15)
+      c.stroke()
+    }
+    c.restore()
   }
   c.globalAlpha = 1
 }

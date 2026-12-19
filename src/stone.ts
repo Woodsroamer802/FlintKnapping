@@ -1,4 +1,5 @@
 import type { StoneDef, ToolDef } from './data.ts'
+import { pointRadii, type PointId } from './points.ts'
 
 export const SAMPLE_COUNT = 128
 
@@ -38,7 +39,11 @@ export type StrikeResult = {
   quality: number
 }
 
-const TIP = -Math.PI / 2
+let activePoint: PointId = 'clovis'
+
+export function setActivePoint(id: PointId): void {
+  activePoint = id
+}
 
 export function angleAt(index: number): number {
   return (index / SAMPLE_COUNT) * Math.PI * 2 - Math.PI
@@ -62,16 +67,14 @@ export function angleDelta(a: number, b: number): number {
 }
 
 export function targetRadius(angle: number): number {
-  const fromTip = angleDelta(angle, TIP)
-  const t = fromTip / Math.PI
-  const tip = 1.02
-  const shoulder = 0.62
-  const belly = 0.54
-  const base = 0.46
-  if (t < 0.16) return lerp(tip, shoulder, smooth(t / 0.16))
-  if (t < 0.42) return lerp(shoulder, belly, smooth((t - 0.16) / 0.26))
-  if (t < 0.78) return lerp(belly, 0.5, smooth((t - 0.42) / 0.36))
-  return lerp(0.5, base, smooth((t - 0.78) / 0.22))
+  const radii = pointRadii(activePoint, SAMPLE_COUNT, angleAt)
+  const wrapped = wrapAngle(angle)
+  const t = (wrapped + Math.PI) / (Math.PI * 2)
+  const scaled = t * SAMPLE_COUNT
+  const index = Math.floor(scaled) % SAMPLE_COUNT
+  const next = (index + 1) % SAMPLE_COUNT
+  const blend = scaled - Math.floor(scaled)
+  return radii[index] * (1 - blend) + radii[next] * blend
 }
 
 export function createPiece(seed: number): StonePiece {
@@ -366,15 +369,6 @@ function isSnapped(piece: StonePiece): boolean {
     if (piece.radii[i] < target * 0.58) return true
   }
   return piece.thickness < 0.16
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t
-}
-
-function smooth(t: number): number {
-  const x = clamp(t, 0, 1)
-  return x * x * (3 - 2 * x)
 }
 
 export function clamp(value: number, min: number, max: number): number {

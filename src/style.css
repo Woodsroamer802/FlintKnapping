@@ -138,10 +138,21 @@ h1 {
   color: #e0b089 !important;
 }
 
-.swatch, .tool-mark {
+.swatch, .tool-mark, .point-preview {
   width: 72px;
   height: 72px;
   border-radius: 16px;
+}
+
+.point-preview {
+  background: #1a140f;
+  padding: 6px;
+}
+
+.point-preview path {
+  fill: #cfc3b0;
+  stroke: #f0e2cc;
+  stroke-width: 1.5;
 }
 
 .swatch {
@@ -324,7 +335,7 @@ h1 {
   .play-top { gap: 8px; }
   .hud p, .hint, .power-help { font-size: 0.84rem; }
   .choice { grid-template-columns: 56px 1fr; }
-  .swatch, .tool-mark { width: 56px; height: 56px; }
+  .swatch, .tool-mark, .point-preview { width: 56px; height: 56px; }
   .play-actions .primary,
   .play-actions .secondary { flex: 1 1 140px; }
 }

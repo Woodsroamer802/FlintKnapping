@@ -19,7 +19,8 @@ struct GameView: UIViewRepresentable {
         webView.scrollView.backgroundColor = webView.backgroundColor
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.scrollView.isScrollEnabled = false
+        webView.scrollView.isScrollEnabled = true
+        webView.scrollView.alwaysBounceVertical = false
         webView.allowsBackForwardNavigationGestures = false
 
         if let url = URL(string: "flint://game/index.html") {

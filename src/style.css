@@ -18,6 +18,9 @@ html, body {
   margin: 0;
   min-height: 100%;
   min-height: var(--app-height, 100dvh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background:
     radial-gradient(circle at top, rgba(208, 106, 50, 0.16), transparent 32%),
     #1c1611;
@@ -41,7 +44,7 @@ button {
 .shell {
   width: min(980px, calc(100% - 32px));
   margin: 0 auto;
-  padding: calc(20px + env(safe-area-inset-top)) 0 calc(36px + env(safe-area-inset-bottom));
+  padding: calc(20px + env(safe-area-inset-top)) 0 calc(108px + env(safe-area-inset-bottom));
 }
 
 .title-shell {
@@ -186,6 +189,18 @@ h1 {
   margin-top: 18px;
   flex-wrap: wrap;
   justify-content: flex-start;
+}
+
+.footer-actions {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  z-index: 3;
+  width: min(980px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 18px 0 calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(28, 22, 17, 0), #1c1611 36%);
 }
 
 .play-shell {

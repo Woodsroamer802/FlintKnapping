@@ -180,6 +180,7 @@ function render(): void {
   else app.innerHTML = playView()
 
   bind()
+  document.body.dataset.screen = state.screen
   if (state.screen === 'play' || state.screen === 'result') mountCanvas()
 }
 
@@ -199,13 +200,186 @@ function markTutorialSeen(): void {
   }
 }
 
+function quarryScene(): string {
+  const pebbles = [
+    [3, 8, 42, 26, '#8d8478'], [12, 22, 28, 18, '#6f675e'], [22, 6, 36, 22, '#a3988a'],
+    [34, 18, 48, 28, '#7c7368'], [48, 4, 30, 18, '#b0a496'], [58, 20, 40, 24, '#746b62'],
+    [70, 10, 34, 20, '#958b7e'], [82, 24, 46, 26, '#857c70'], [92, 8, 32, 20, '#6a6259'],
+    [6, 40, 38, 22, '#918678'], [18, 52, 52, 30, '#6f675e'], [32, 38, 26, 16, '#b5aa9c'],
+    [44, 54, 42, 24, '#80766c'], [56, 42, 34, 20, '#6a625a'], [68, 56, 50, 28, '#9c9184'],
+    [80, 40, 30, 18, '#aea394'], [90, 54, 40, 24, '#655e56'], [4, 68, 44, 24, '#7e756b'],
+    [16, 76, 32, 18, '#a3988a'], [28, 70, 48, 26, '#6d655c'], [42, 78, 36, 20, '#958b7e'],
+    [54, 68, 54, 28, '#81786e'], [68, 76, 30, 18, '#6a6259'], [80, 70, 42, 22, '#8e8478'],
+    [91, 78, 34, 18, '#746b62'], [10, 88, 28, 16, '#cfc3b2'], [38, 90, 36, 18, '#d5cabb'],
+    [62, 88, 32, 16, '#c8bbaa'], [86, 90, 30, 16, '#d2c6b4'],
+    [1, 14, 58, 34, '#7a7168'], [15, 30, 46, 28, '#9a9082'], [27, 2, 40, 24, '#6a6259'],
+    [40, 28, 56, 32, '#8b8174'], [52, 12, 38, 22, '#b3a898'], [64, 32, 50, 28, '#756c62'],
+    [76, 2, 44, 26, '#a3988a'], [88, 36, 54, 30, '#6f675e'], [9, 60, 48, 28, '#857c70'],
+    [24, 46, 36, 22, '#c0b4a4'], [36, 64, 52, 30, '#6d655c'], [49, 48, 42, 24, '#948a7c'],
+    [61, 62, 46, 26, '#7e756a'], [73, 46, 40, 22, '#aea394'], [85, 64, 50, 28, '#655e56'],
+    [2, 82, 42, 24, '#8a8074'], [20, 84, 38, 20, '#b7ab9a'], [33, 92, 46, 24, '#746b62'],
+    [47, 82, 40, 22, '#9c9184'], [58, 94, 48, 22, '#6a6259'], [71, 84, 36, 20, '#a89d90'],
+    [83, 94, 44, 22, '#7c7368'], [94, 84, 32, 18, '#958b7e'],
+  ]
+    .map(
+      ([x, y, w, h, fill]) =>
+        `<i class="q-pebble" style="left:${x}%;top:${y}%;width:${w}px;height:${h}px;background:${fill}"></i>`,
+    )
+    .join('')
+
+  return `
+    <div class="quarry-ground" aria-hidden="true">
+      <div class="q-beach">${pebbles}</div>
+      <div class="q-sea"></div>
+    </div>
+    <div class="quarry-cliff" aria-hidden="true">
+      <div class="q-sky"></div>
+      <div class="q-cliff">
+        <div class="q-grass"></div>
+        <i class="q-seam" style="top:28%"></i>
+        <i class="q-seam" style="top:42%"></i>
+        <i class="q-seam" style="top:56%"></i>
+        <i class="q-seam" style="top:70%"></i>
+        <i class="q-crack" style="left:18%"></i>
+        <i class="q-crack" style="left:41%"></i>
+        <i class="q-crack" style="left:67%"></i>
+        <i class="q-crack" style="left:86%"></i>
+        <i class="q-flint" style="left:22%;top:36%"></i>
+        <i class="q-flint" style="left:58%;top:48%"></i>
+        <i class="q-flint" style="left:78%;top:34%"></i>
+        <div class="q-talus"></div>
+      </div>
+    </div>
+  `
+}
+
+function hideSkin(): string {
+  return `
+    <svg class="hide-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M7 8 C16 2 28 6 40 3 C54 0 66 5 78 3 C90 1 97 8 98 18 C100 34 96 50 99 66 C101 80 94 94 80 97 C64 100 46 96 30 99 C14 101 4 92 3 78 C1 60 4 44 2 28 C1 16 3 12 7 8 Z" fill="#c4a078"/>
+      <path d="M9 10 C18 5 30 8 42 5 C55 2 67 7 79 5 C89 3 95 10 96 19 C98 34 94 50 97 65 C98 78 92 91 79 94 C64 97 46 93 31 96 C16 98 7 89 6 76 C4 59 7 44 5 29 C4 18 6 14 9 10 Z" fill="#8a5534"/>
+      <path d="M18 16 C32 12 48 18 64 14 C78 11 88 18 90 28 C86 24 74 22 62 26 C46 30 32 24 20 28 Z" fill="#a56a42" opacity="0.45"/>
+      <path d="M50 8 C49 30 52 52 48 74 C46 86 50 94 49 96" fill="none" stroke="#5c3422" stroke-width="1.4" opacity="0.35"/>
+      <path d="M14 22 C22 40 16 62 22 82 M86 20 C78 42 84 64 78 84" fill="none" stroke="#6a3e28" stroke-width="0.8" opacity="0.28"/>
+    </svg>
+  `
+}
+
+function stoneRock(id: StoneId): string {
+  if (id === 'obsidian') {
+    return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M24 82 L14 50 L36 18 L74 10 L108 34 L112 72 L88 108 L42 110 Z" fill="#0e1014"/>
+      <path d="M36 18 L74 10 L66 46 L30 50 Z" fill="#4a5160"/>
+      <path d="M66 46 L108 34 L100 74 L62 70 Z" fill="#242830"/>
+      <path d="M30 50 L66 46 L62 70 L28 84 Z" fill="#1a1d24"/>
+      <path d="M62 70 L100 74 L88 108 L54 100 Z" fill="#15181e"/>
+      <path d="M44 28 L60 22" stroke="#d5dee8" stroke-width="2.4" opacity="0.7"/>
+      <path d="M78 40 L94 36" stroke="#9aa6b4" stroke-width="1.6" opacity="0.45"/>
+    </svg>`
+  }
+  if (id === 'flint') {
+    return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M16 70 L22 38 L40 18 L68 12 L98 22 L112 46 L108 78 L90 104 L54 110 L26 94 Z" fill="#3e4652"/>
+      <path d="M40 18 L68 12 L78 40 L48 48 L28 36 Z" fill="#5c6572"/>
+      <path d="M16 70 L22 38 L40 18 L48 34 L36 58 L34 86 L26 94 Z" fill="#ead8b4"/>
+      <path d="M28 42 L40 28" stroke="#fff6e4" stroke-width="3" opacity="0.75"/>
+      <path d="M70 78 L96 70 L90 96" fill="none" stroke="#2a3038" stroke-width="3" opacity="0.4"/>
+    </svg>`
+  }
+  if (id === 'chert') {
+    return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M14 68 L20 36 L38 16 L66 12 L96 20 L112 42 L110 74 L92 102 L58 112 L28 98 Z" fill="#8a7456"/>
+      <path d="M38 16 L66 12 L96 20 L88 46 L54 50 L26 38 Z" fill="#d2bc94"/>
+      <path d="M26 38 L54 50 L48 78 L22 70 Z" fill="#c4ae86"/>
+      <path d="M54 50 L88 46 L92 76 L58 86 Z" fill="#b79c74"/>
+      <path d="M44 28 L70 22" stroke="#f3e6c8" stroke-width="3" opacity="0.7"/>
+    </svg>`
+  }
+  if (id === 'jasper') {
+    return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M18 74 L16 42 L34 18 L64 10 L96 16 L114 40 L110 74 L88 104 L50 110 L26 94 Z" fill="#6a241e"/>
+      <path d="M34 18 L64 10 L96 16 L86 44 L52 48 L24 36 Z" fill="#b4483a"/>
+      <path d="M24 36 L52 48 L46 78 L20 68 Z" fill="#8d342c"/>
+      <path d="M52 48 L86 44 L92 74 L56 84 Z" fill="#93362c"/>
+      <path d="M48 24 L72 18" stroke="#f0c2b4" stroke-width="2.4" opacity="0.55"/>
+    </svg>`
+  }
+  return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
+    <path d="M12 66 L18 34 L36 14 L68 10 L100 18 L114 42 L110 76 L90 104 L52 112 L24 96 Z" fill="#8f877a"/>
+    <path d="M36 14 L68 10 L100 18 L90 44 L54 48 L24 36 Z" fill="#e4dccb"/>
+    <path d="M24 36 L54 48 L48 78 L20 68 Z" fill="#cfc6b6"/>
+    <path d="M54 48 L90 44 L94 74 L58 84 Z" fill="#bfb6a6"/>
+    <circle cx="44" cy="62" r="2" fill="#6f675c"/>
+    <circle cx="62" cy="72" r="1.6" fill="#655e54"/>
+    <circle cx="76" cy="58" r="1.8" fill="#7a7266"/>
+    <circle cx="70" cy="86" r="1.4" fill="#6a6258"/>
+    <circle cx="52" cy="84" r="1.3" fill="#746c60"/>
+  </svg>`
+}
+
+function toolPicture(id: ToolId): string {
+  if (id === 'hammerstone') {
+    return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
+      <ellipse cx="72" cy="118" rx="46" ry="8" fill="rgba(20,12,8,0.3)"/>
+      <path d="M16 84 L14 50 L32 24 L62 12 L98 14 L124 34 L130 66 L118 98 L86 118 L46 116 L22 100 Z" fill="#5c564e"/>
+      <path d="M32 24 L62 12 L98 14 L90 42 L56 48 L28 36 Z" fill="#9a9186"/>
+      <path d="M28 36 L56 48 L50 78 L22 68 Z" fill="#7d756c"/>
+      <path d="M56 48 L90 42 L98 72 L60 82 Z" fill="#6e675f"/>
+      <path d="M112 62 L128 58 L124 84 L108 88 Z" fill="#3f3b36"/>
+      <circle cx="58" cy="62" r="3.4" fill="#4a453f"/>
+      <circle cx="76" cy="74" r="2.6" fill="#454039"/>
+      <circle cx="64" cy="88" r="3" fill="#4e4943"/>
+      <path d="M40 100 C62 116 96 110 114 86" fill="none" stroke="#2e2b27" stroke-width="4" opacity="0.35"/>
+    </svg>`
+  }
+  if (id === 'billet') {
+    return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
+      <ellipse cx="74" cy="120" rx="50" ry="7" fill="rgba(20,12,8,0.3)"/>
+      <path d="M18 78 C16 52 34 32 62 28 C84 26 100 38 106 54 L124 46 C134 42 140 54 132 62 L112 72 C106 94 84 108 58 108 C34 108 20 96 18 78 Z" fill="#b08958"/>
+      <path d="M30 70 C36 48 58 38 82 42 C96 46 104 58 102 70 C90 54 66 50 48 60 C38 66 34 78 36 88 C28 84 28 78 30 70 Z" fill="#d7b57a"/>
+      <path d="M40 64 C54 52 76 52 90 62" fill="none" stroke="#8d6840" stroke-width="2.5"/>
+      <path d="M42 86 C58 96 84 92 98 76" fill="none" stroke="#8a623c" stroke-width="2.5"/>
+      <ellipse cx="28" cy="76" rx="14" ry="20" fill="#f0dfc0" transform="rotate(-16 28 76)"/>
+      <circle cx="24" cy="70" r="1.8" fill="#c4a06a"/>
+      <circle cx="31" cy="78" r="1.5" fill="#b08958"/>
+      <circle cx="26" cy="84" r="1.4" fill="#c4a06a"/>
+      <circle cx="34" cy="72" r="1.2" fill="#a07848"/>
+      <path d="M112 48 C126 32 142 40 136 56 C126 50 118 54 112 60 Z" fill="#c4a06a"/>
+      <ellipse cx="124" cy="54" rx="8" ry="10" fill="#8a6840"/>
+    </svg>`
+  }
+  if (id === 'bopper') {
+    return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
+      <ellipse cx="74" cy="120" rx="52" ry="7" fill="rgba(20,12,8,0.3)"/>
+      <path d="M10 80 C8 64 18 54 34 54 L78 48 C90 46 96 56 92 68 L86 86 C82 98 70 102 58 98 L28 96 C14 96 10 90 10 80 Z" fill="#7a4e2c"/>
+      <path d="M22 66 C38 60 60 60 80 62" fill="none" stroke="#c49262" stroke-width="4"/>
+      <path d="M78 52 L90 44 L106 48 L110 68 L102 84 L86 80 Z" fill="#5c3a22"/>
+      <path d="M96 44 L118 38 C130 36 136 48 134 60 L130 78 C126 90 114 96 102 90 L90 82 C84 68 86 52 96 44 Z" fill="#c46230"/>
+      <path d="M106 48 L124 44 C130 48 132 58 130 66" fill="none" stroke="#f2b684" stroke-width="4"/>
+      <ellipse cx="130" cy="66" rx="7" ry="14" fill="#e89258"/>
+      <path d="M102 80 C112 88 124 86 130 74" fill="none" stroke="#8a3e20" stroke-width="3"/>
+      <path d="M88 56 L100 52 M88 76 L100 80" stroke="#e0c09a" stroke-width="2.5"/>
+    </svg>`
+  }
+  return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
+    <ellipse cx="68" cy="122" rx="42" ry="6" fill="rgba(20,12,8,0.28)"/>
+    <path d="M22 112 C32 84 46 60 68 36 C86 18 110 8 128 16 C116 26 104 38 92 56 C74 82 58 104 42 120 C32 126 20 122 22 112 Z" fill="#cbb48c"/>
+    <path d="M36 100 C48 76 64 54 84 34 C98 22 114 16 124 20 C112 30 100 42 90 58 C74 80 60 100 46 114 Z" fill="#ead7b4"/>
+    <path d="M92 36 C108 20 122 16 128 20" fill="none" stroke="#fff6e4" stroke-width="3.5"/>
+    <path d="M48 96 C62 78 76 60 94 42" fill="none" stroke="#a88860" stroke-width="2.4"/>
+    <path d="M24 104 C38 96 50 100 56 112 C42 118 28 118 24 104 Z" fill="#f4e8d0"/>
+    <path d="M28 106 H54 M30 111 H52" stroke="#8a6844" stroke-width="1.8"/>
+    <ellipse cx="122" cy="22" rx="6" ry="4.5" fill="#fffaf0"/>
+  </svg>`
+}
+
 function stoneView(): string {
   const cards = STONES.map((item) => {
     const price = STONE_PRICES[item.id]
     const affordable = state.shells >= price.stone
     return `
         <button class="choice stone-choice ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button" ${affordable ? '' : 'disabled'}>
-        <span class="swatch" style="--stone:${item.body}; --stone-dark:${item.bodyDark}; --cortex:${item.cortex}"></span>
+        ${stoneRock(item.id)}
         <span class="choice-copy">
           <span class="choice-kicker">${item.origin} · ${priceLabel(price.stone)}</span>
           <strong>${item.name}</strong>
@@ -216,14 +390,20 @@ function stoneView(): string {
   }).join('')
 
   return `
-    <main class="shell">
+    <main class="shell quarry-shell">
+      ${quarryScene()}
       <header class="topbar">
-        <p class="eyebrow">Stone</p>
+        <p class="eyebrow">The Quarry</p>
         ${purse()}
       </header>
-      <h1>Choose the stone</h1>
-      <p class="lede">Quartzite is free. Better stone costs shells. Sell a finished point to buy the next piece.</p>
-      <div class="choice-grid">${cards}</div>
+      <div class="quarry-head">
+        <h1>The Quarry</h1>
+        <p class="lede">Chalk-beach rocks, laid out on a hide. Quartzite is free.</p>
+      </div>
+      <div class="hide">
+        ${hideSkin()}
+        <div class="choice-grid">${cards}</div>
+      </div>
       <div class="footer-actions">
         <button class="primary" data-action="to-point" type="button" ${state.stoneId ? '' : 'disabled'}>Choose a point</button>
       </div>
@@ -269,7 +449,7 @@ function pointView(): string {
       <p class="lede">Pick a named point, or freestyle and shape the stone without a pattern.</p>
       <div class="choice-grid">${freestyleCard}${cards}</div>
       <div class="footer-actions">
-        <button class="primary" data-action="to-blank" type="button" ${state.pointId ? '' : 'disabled'}>${state.pointId === 'freestyle' ? 'Choose a tool' : 'Choose a blank'}</button>
+        <button class="primary" data-action="to-blank" type="button" ${state.pointId ? '' : 'disabled'}>${state.pointId === 'freestyle' ? 'Tool pouch' : 'Choose a blank'}</button>
       </div>
     </main>
   `
@@ -305,7 +485,7 @@ function blankView(): string {
         </button>
       </div>
       <div class="footer-actions">
-        <button class="primary" data-action="to-tool" type="button">Choose a tool</button>
+        <button class="primary" data-action="to-tool" type="button">Tool pouch</button>
       </div>
     </main>
   `
@@ -314,8 +494,8 @@ function blankView(): string {
 function toolView(): string {
   const cards = TOOLS.map(
     (item) => `
-      <button class="choice ${state.toolId === item.id ? 'selected' : ''}" data-tool="${item.id}" type="button">
-        <span class="tool-mark" data-tool-mark="${item.id}"></span>
+      <button class="choice tool-choice ${state.toolId === item.id ? 'selected' : ''}" data-tool="${item.id}" type="button">
+        ${toolPicture(item.id)}
         <span class="choice-copy">
           <span class="choice-kicker">${item.kind}</span>
           <strong>${item.name}</strong>
@@ -338,13 +518,29 @@ function toolView(): string {
   const ready = Boolean(state.toolId) && (state.resumePlay || state.shells >= tripCost())
 
   return `
-    <main class="shell">
+    <main class="shell pouch-shell">
+      <div class="pouch">
+      <div class="pouch-mouth" aria-hidden="true">
+        <svg viewBox="0 0 400 54" preserveAspectRatio="none">
+          <path d="M18 28 C70 8 140 40 200 22 C260 6 330 36 382 20" fill="none" stroke="#d7b48a" stroke-width="4"/>
+          <path d="M18 28 C70 8 140 40 200 22 C260 6 330 36 382 20" fill="none" stroke="#6a4228" stroke-width="1.5"/>
+          <circle cx="48" cy="24" r="3.2" fill="#2a160e"/>
+          <circle cx="96" cy="30" r="3.2" fill="#2a160e"/>
+          <circle cx="148" cy="26" r="3.2" fill="#2a160e"/>
+          <circle cx="200" cy="22" r="3.2" fill="#2a160e"/>
+          <circle cx="252" cy="24" r="3.2" fill="#2a160e"/>
+          <circle cx="304" cy="30" r="3.2" fill="#2a160e"/>
+          <circle cx="352" cy="24" r="3.2" fill="#2a160e"/>
+          <path d="M196 24 C190 40 176 50 168 52" fill="none" stroke="#c4a070" stroke-width="3"/>
+          <path d="M206 24 C214 40 232 50 242 52" fill="none" stroke="#c4a070" stroke-width="3"/>
+        </svg>
+      </div>
       <header class="topbar">
         <button class="ghost" data-action="${backAction}" type="button">Back</button>
         ${purse()}
       </header>
-      <h1>Choose the tool</h1>
-      <p class="lede">You can change tools at the bench. A hammerstone opens the cobble. A flaker finishes the edge.</p>
+      <h1>Tool Pouch</h1>
+      <p class="lede">A leather bag with a hammerstone, an antler bopper, a copper bopper, and an antler tine. You can change tools at the bench.</p>
       ${
         state.resumePlay
           ? ''
@@ -357,6 +553,7 @@ function toolView(): string {
             </button>`
       }
       <div class="choice-grid">${cards}</div>
+      </div>
       <div class="footer-actions">
         <button class="primary" data-action="begin" type="button" ${ready ? '' : 'disabled'}>${beginLabel}</button>
       </div>
@@ -387,7 +584,7 @@ function playView(): string {
 function tutorialView(): string {
   return `
     <div class="coach tutorial">
-      <p>Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The pressure flaker adds a second bar for flake length.</p>
+      <p>Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The antler tine adds a second bar for flake length.</p>
       <div class="tutorial-actions">
         <button class="secondary" data-action="dismiss-coach" type="button">Skip</button>
         <button class="primary" data-action="dismiss-coach" type="button">Start</button>
@@ -419,7 +616,7 @@ function resultView(): string {
               : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(saleValue(state.pointId ?? 'freestyle', grade.score))}</button>`
         }
         <button class="${broken || state.sold || !grade ? 'primary' : 'secondary'}" data-action="again" type="button">Knap another stone</button>
-        <button class="secondary" data-action="stone" type="button">Choose another stone</button>
+        <button class="secondary" data-action="stone" type="button">Back to the quarry</button>
       </div>
     </main>
   `

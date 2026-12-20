@@ -400,12 +400,102 @@ body[data-screen="tool"] .shell {
   margin-top: 0;
 }
 
-.point-choice {
-  background: rgba(36, 26, 18, 0.58);
+.point-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 4px;
 }
 
-.sheep .choice-grid {
-  gap: 16px;
+.point-example {
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  padding: 8px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+}
+
+.point-example svg {
+  width: min(118px, 100%);
+  height: 118px;
+}
+
+.point-example path,
+.point-pop-art path {
+  fill: #6a5340;
+  stroke: #3d2c20;
+  stroke-width: 1.4;
+}
+
+.point-example.selected path {
+  fill: #8d4e2c;
+}
+
+.arrow-btn {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(28, 22, 17, 0.55);
+  color: #f3e6d2;
+  display: grid;
+  place-items: center;
+}
+
+.arrowhead {
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+
+.point-pop {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 4;
+  width: min(420px, calc(100% - 28px));
+  transform: translateX(-50%);
+  padding: 18px 18px 14px;
+  border-radius: 22px;
+  background: #f6efe4;
+  color: #2c241c;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+
+.point-pop-art {
+  width: 92px;
+  height: 100px;
+}
+
+.point-pop h2 {
+  margin: 4px 0 8px;
+  font-family: Fraunces, Palatino, serif;
+  font-size: 1.6rem;
+}
+
+.point-pop p {
+  margin: 0;
+  color: #4a3b2e;
+  line-height: 1.45;
+}
+
+.point-pop .choice-kicker {
+  margin-top: 6px;
+}
+
+.point-pop-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.point-pop .arrow-btn {
+  background: #3a2a1c;
 }
 
 .pouch-shell {
@@ -711,7 +801,8 @@ body[data-screen="tool"] .shell {
   .hud p, .hint, .power-help { font-size: 0.84rem; }
   .choice { grid-template-columns: 70px 1fr; }
   .heat-choice, .blank-choice { grid-template-columns: 1fr; }
-  .stone-choice, .point-choice { grid-template-columns: 114px 1fr; }
+  .stone-choice { grid-template-columns: 114px 1fr; }
+  .point-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tool-choice { grid-template-columns: 104px 1fr; }
   .tool-mark, .tool-picture { width: 104px; height: 104px; }
   .swatch, .point-preview, .rock-art { width: 114px; height: 114px; }

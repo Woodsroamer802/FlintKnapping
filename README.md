@@ -22,7 +22,7 @@ Then run the app from Xcode again.
 ## Play
 
 1. At the quarry, tap a stone on the hide. The game moves on as soon as you choose. Quartzite is free. Flint costs 5, Edwards chert 12, jasper 20, and obsidian 35. Each price is shown with a clamshell. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
-2. On the sheep skin, tap the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. Freestyle has no dashed outline.
+2. On the sheep skin, tap a point example: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. The point's info pops up. The left arrowhead closes it, and the right arrowhead uses that point. Freestyle has no dashed outline.
 3. For a named point, tap a cobble or a spall. The spall is already closer to that outline. Spalls cost 10 for quartzite, 12 for flint, 15 for Edwards chert, 18 for jasper, and 25 for obsidian.
 4. Heat treat any stone except obsidian before you pick a tool. Heat treating costs 8 for quartzite and flint, 10 for Edwards chert, and 12 for jasper. The stone works 30% more easily and looks shinier. Obsidian is not heat treated.
 5. In the tool pouch, tap a hammerstone, antler bopper, copper bopper, or antler tine. Choosing the tool sits you down to knap. A hammerstone opens the cobble. An antler tine finishes the edge by pressure. You can change tools at the bench.

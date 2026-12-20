@@ -91,6 +91,7 @@ const state = {
   lockUntil: 0,
   tutorial: false,
   resumePlay: false,
+  pointInfo: false,
 }
 
 const motion = {
@@ -185,6 +186,7 @@ function render(): void {
   bind()
   document.body.dataset.screen = state.screen
   if (state.screen === 'play' || state.screen === 'result') mountCanvas()
+  window.scrollTo(0, 0)
   saveProgress()
 }
 
@@ -238,6 +240,7 @@ function saveProgress(): void {
         grade: state.grade,
         tutorial: state.tutorial,
         resumePlay: state.resumePlay,
+        pointInfo: state.pointInfo,
       }),
     )
   } catch {
@@ -279,6 +282,7 @@ function restoreProgress(): void {
     state.grade = (saved.grade as typeof state.grade) ?? null
     state.tutorial = saved.tutorial === true && screen === 'play'
     state.resumePlay = saved.resumePlay === true && screen === 'tool'
+    state.pointInfo = saved.pointInfo === true && screen === 'point' && knownPoint
     if (state.pointId === 'freestyle') setFreestyle(true)
     else if (state.pointId) setActivePoint(state.pointId)
     if (state.piece?.broken) state.screen = 'result'
@@ -501,46 +505,64 @@ function sheepSkin(): string {
   `
 }
 
+function leftArrowhead(): string {
+  return `<svg class="arrowhead" viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 3.5 C16 8 10 12.2 4.5 16 C10 19.8 16 24 20.5 28.5 C18.2 24.2 16.8 19.6 16.2 16 C16.8 12.4 18.2 7.8 20.5 3.5 Z"/></svg>`
+}
+
+function rightArrowhead(): string {
+  return `<svg class="arrowhead" viewBox="0 0 32 32" aria-hidden="true"><path d="M11.5 3.5 C16 8 22 12.2 27.5 16 C22 19.8 16 24 11.5 28.5 C13.8 24.2 15.2 19.6 15.8 16 C15.2 12.4 13.8 7.8 11.5 3.5 Z"/></svg>`
+}
+
+function pointExample(id: PointId | 'freestyle', label: string): string {
+  const path =
+    id === 'freestyle'
+      ? 'M0 -40 C18 -28 28 -8 26 14 C24 34 12 46 0 48 C-14 46 -28 30 -26 8 C-24 -16 -14 -32 0 -40 Z'
+      : pointPreviewPath(id)
+  return `
+    <button class="point-example ${state.pointId === id ? 'selected' : ''}" data-point="${id}" type="button" aria-label="${label}">
+      <svg viewBox="-48 -52 96 104" aria-hidden="true"><path d="${path}"></path></svg>
+    </button>
+  `
+}
+
+function pointPopup(): string {
+  if (!state.pointInfo || !state.pointId) return ''
+  const named = state.pointId === 'freestyle' ? null : POINTS.find((item) => item.id === state.pointId)
+  const name = named?.name ?? 'Freestyle'
+  const place = named?.place ?? 'No set outline'
+  const blurb = named?.blurb ?? 'Shape the stone however you want. There is no dashed pattern to follow.'
+  const path =
+    state.pointId === 'freestyle'
+      ? 'M0 -40 C18 -28 28 -8 26 14 C24 34 12 46 0 48 C-14 46 -28 30 -26 8 C-24 -16 -14 -32 0 -40 Z'
+      : pointPreviewPath(state.pointId)
+  return `
+    <div class="point-pop" role="dialog" aria-modal="true" aria-labelledby="point-pop-title">
+      <svg class="point-pop-art" viewBox="-48 -52 96 104" aria-hidden="true"><path d="${path}"></path></svg>
+      <p class="choice-kicker">${place}</p>
+      <h2 id="point-pop-title">${name}</h2>
+      <p>${blurb}</p>
+      <div class="point-pop-actions">
+        <button class="arrow-btn" data-action="close-point" type="button" aria-label="Close">${leftArrowhead()}</button>
+        <button class="arrow-btn" data-action="use-point" type="button" aria-label="Use ${name}">${rightArrowhead()}</button>
+      </div>
+    </div>
+  `
+}
+
 function pointView(): string {
-  const freestyleCard = `
-      <button class="choice point-choice ${state.pointId === 'freestyle' ? 'selected' : ''}" data-point="freestyle" type="button">
-        <svg class="point-preview" viewBox="-48 -52 96 104" aria-hidden="true">
-          <path d="M0 -40 C18 -28 28 -8 26 14 C24 34 12 46 0 48 C-14 46 -28 30 -26 8 C-24 -16 -14 -32 0 -40 Z"></path>
-        </svg>
-        <span class="choice-copy">
-          <span class="choice-kicker">No set outline</span>
-          <strong>Freestyle</strong>
-          <span>Shape the stone however you want. There is no dashed pattern to follow.</span>
-        </span>
-      </button>
-    `
-  const cards = POINTS.map(
-    (item) => `
-      <button class="choice point-choice ${state.pointId === item.id ? 'selected' : ''}" data-point="${item.id}" type="button">
-        <svg class="point-preview" viewBox="-48 -52 96 104" aria-hidden="true">
-          <path d="${pointPreviewPath(item.id)}"></path>
-        </svg>
-        <span class="choice-copy">
-          <span class="choice-kicker">${item.place}</span>
-          <strong>${item.name}</strong>
-          <span>${item.blurb}</span>
-        </span>
-      </button>
-    `,
-  ).join('')
+  const examples = [pointExample('freestyle', 'Freestyle'), ...POINTS.map((item) => pointExample(item.id, item.name))].join('')
 
   return `
     <main class="shell point-shell">
       <header class="topbar">
-        <button class="ghost" data-action="stone" type="button">Back</button>
+        <button class="arrow-btn" data-action="stone" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
-      <h1>Choose the point</h1>
-      <p class="lede">The points are laid out on a sheep skin. Pick one, or freestyle and shape the stone without a pattern.</p>
       <div class="sheep">
         ${sheepSkin()}
-        <div class="choice-grid">${freestyleCard}${cards}</div>
+        <div class="point-grid">${examples}</div>
       </div>
+      ${pointPopup()}
     </main>
   `
 }
@@ -553,7 +575,7 @@ function blankView(): string {
   return `
     <main class="shell">
       <header class="topbar">
-        <button class="ghost" data-action="point" type="button">Back</button>
+        <button class="arrow-btn" data-action="point" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
       <h1>Choose the blank</h1>
@@ -620,7 +642,7 @@ function toolView(): string {
         </svg>
       </div>
       <header class="topbar">
-        <button class="ghost" data-action="${backAction}" type="button">Back</button>
+        <button class="arrow-btn" data-action="${backAction}" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
       <h1>Tool Pouch</h1>
@@ -714,6 +736,7 @@ function bind(): void {
       state.heated = false
       state.pointId = null
       state.toolId = null
+      state.pointInfo = false
       state.screen = 'point'
       render()
     })
@@ -735,12 +758,7 @@ function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-point]').forEach((button) => {
     button.addEventListener('click', () => {
       state.pointId = button.dataset.point as PointId | 'freestyle'
-      if (state.pointId === 'freestyle') {
-        state.blank = 'cobble'
-        state.screen = 'tool'
-      } else {
-        state.screen = 'blank'
-      }
+      state.pointInfo = true
       render()
     })
   })
@@ -773,7 +791,24 @@ function onAction(action: string): void {
     return
   }
   if (action === 'point' && state.stoneId) {
+    state.pointInfo = false
     state.screen = 'point'
+    render()
+    return
+  }
+  if (action === 'close-point') {
+    state.pointInfo = false
+    render()
+    return
+  }
+  if (action === 'use-point' && state.pointId) {
+    state.pointInfo = false
+    if (state.pointId === 'freestyle') {
+      state.blank = 'cobble'
+      state.screen = 'tool'
+    } else {
+      state.screen = 'blank'
+    }
     render()
     return
   }

@@ -76,6 +76,7 @@ const state = {
   blank: 'cobble' as BlankId,
   heated: false,
   difficulty: 'easy' as Difficulty,
+  difficultyPicked: false,
   toolId: null as ToolId | null,
   shells: loadShells(),
   sold: false,
@@ -242,6 +243,7 @@ function saveProgress(): void {
         blank: state.blank,
         heated: state.heated,
         difficulty: state.difficulty,
+        difficultyPicked: state.difficultyPicked,
         toolId: state.toolId,
         shells: state.shells,
         sold: state.sold,
@@ -288,6 +290,7 @@ function restoreProgress(): void {
     state.blank = saved.blank === 'spall' ? 'spall' : 'cobble'
     state.heated = saved.heated === true
     state.difficulty = saved.difficulty === 'moderate' || saved.difficulty === 'expert' ? saved.difficulty : 'easy'
+    state.difficultyPicked = screen === 'play' || screen === 'result' || saved.difficultyPicked === true
     state.toolId = knownTool ? toolId : null
     state.shells = typeof saved.shells === 'number' ? Math.max(0, Math.floor(saved.shells)) : loadShells()
     state.sold = saved.sold === true
@@ -742,7 +745,7 @@ function toolPopup(): string {
 function difficultyView(): string {
   const tiers: Array<[Difficulty, string, string]> = [
     ['easy', 'Easy', 'The bench as it is now.'],
-    ['moderate', 'Moderate', 'Faster timing. Smaller green, larger red.'],
+    ['moderate', 'Moderate', 'Faster timing. Green 30% smaller, red doubled.'],
     ['expert', 'Expert', 'No center dot. Tapered bar, no marked aim.'],
   ]
   return `
@@ -926,6 +929,7 @@ function bind(): void {
       const next = button.dataset.diff
       if (next !== 'easy' && next !== 'moderate' && next !== 'expert') return
       state.difficulty = next
+      state.difficultyPicked = true
       beginPiece()
     })
   })
@@ -954,6 +958,7 @@ function onAction(action: string): void {
   if (action === 'start' || action === 'stone') {
     clearProgress()
     state.resumePlay = false
+    state.difficultyPicked = false
     state.screen = 'stone'
     state.piece = null
     state.pointId = null
@@ -1026,6 +1031,7 @@ function onAction(action: string): void {
       render()
       return
     }
+    state.difficultyPicked = false
     state.screen = 'diff'
     render()
     return
@@ -1067,6 +1073,7 @@ function onAction(action: string): void {
     state.pointId = null
     state.toolId = null
     state.resumePlay = false
+    state.difficultyPicked = false
     render()
     return
   }
@@ -1078,12 +1085,18 @@ function onAction(action: string): void {
     state.pointId = null
     state.toolId = null
     state.resumePlay = false
+    state.difficultyPicked = false
     render()
   }
 }
 
 function beginPiece(): void {
   if (!state.pointId) return
+  if (!state.difficultyPicked) {
+    state.screen = 'diff'
+    render()
+    return
+  }
   if (state.pointId === 'freestyle') setFreestyle(true)
   else setActivePoint(state.pointId)
   const cost = tripCost()

@@ -219,8 +219,8 @@ export function barBands(stepped: boolean, difficulty: Difficulty = 'easy', zone
   let green = stepped ? 0.15 : 0.25
   let red = 0.1
   if (difficulty === 'moderate') {
-    green *= 0.9
-    red *= 1.1
+    green *= 0.7
+    red *= 2
   }
   green *= zoneScale
   const yellow = Math.max(0, 1 - green - red)

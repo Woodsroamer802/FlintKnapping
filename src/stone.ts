@@ -113,10 +113,29 @@ export function createPiece(seed: number): StonePiece {
     radii.push(radius)
     original.push(radius)
   }
+  return blankPiece(radii, original, 1)
+}
+
+export function createSpall(seed: number): StonePiece {
+  const radii: number[] = []
+  const original: number[] = []
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const angle = angleAt(i)
+    const wobble =
+      0.018 * Math.sin(angle * 4 + seed) +
+      0.01 * Math.cos(angle * 7 - seed * 0.6)
+    const radius = targetRadius(angle) + 0.15 + wobble
+    radii.push(radius)
+    original.push(radius)
+  }
+  return blankPiece(radii, original, 0.72)
+}
+
+function blankPiece(radii: number[], original: number[], thickness: number): StonePiece {
   return {
     radii,
     original,
-    thickness: 1,
+    thickness,
     scars: [],
     flaws: [],
     strikes: 0,

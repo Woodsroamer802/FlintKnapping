@@ -21,21 +21,23 @@ Then run the app from Xcode again.
 
 ## Play
 
-1. Choose a stone. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
+1. Choose a stone. Quartzite is free. Flint costs 5 shells, Edwards chert 12, jasper 20, and obsidian 35. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
 2. Choose the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. Freestyle has no dashed outline.
-3. Choose a tool. A hammerstone opens the cobble. A pressure flaker finishes the edge. You can change tools at the bench.
-4. The first time you sit down, a short tutorial can be skipped. After that it stays out of the way.
-5. Tap the edge of the stone to place a circle with a dot in its center. An arrow swings along the outside of the circle, coming in from outside the stone. Where the arrow points when you tap the circle a second time is the direction the flake will travel.
-6. After that second tap, a red ball slides up and down the arrow. Tap when the ball covers the center spot. That sets accuracy.
-7. A square slides along a bar with a green center, yellow on either side, and red at the ends. Green is 25% of the bar, yellow 65%, and red 10%. Tap in the green for a clean strike. Yellow leaves a step fracture, and the green band shrinks at that spot until the step is struck off. While a step is there, yellow takes 75% of the bar. Red can break the point.
-8. With the pressure flaker, the bar returns for flake length, with the same green, yellow, and red bands.
-9. The dashed outline is the point you are working toward, except in Freestyle. As the piece gets closer to finished, the arrow swings faster and the ball slides faster. Pressure flaking slows the ball by another 30% and leaves narrow scars.
+3. For a named point, choose a cobble or a spall. The spall is already closer to that outline. Spalls cost 10 shells for quartzite, 12 for flint, 15 for Edwards chert, 18 for jasper, and 25 for obsidian.
+4. Heat treat any stone except obsidian. Heat treating costs 8 shells for quartzite and flint, 10 for Edwards chert, and 12 for jasper. The stone works 30% more easily and looks shinier. Obsidian is not heat treated.
+5. Choose a tool. A hammerstone opens the cobble. A pressure flaker finishes the edge. You can change tools at the bench.
+6. The first time you sit down, a short tutorial can be skipped. After that it stays out of the way.
+7. Tap the edge of the stone to place a circle with a dot in its center. An arrow swings along the outside of the circle, coming in from outside the stone. Where the arrow points when you tap the circle a second time is the direction the flake will travel.
+8. After that second tap, a red ball slides up and down the arrow. Tap when the ball covers the center spot. That sets accuracy.
+9. A square slides along a bar with a green center, yellow on either side, and red at the ends. Green is 25% of the bar, yellow 65%, and red 10%. Tap in the green for a clean strike. Yellow leaves a step fracture, and the green band shrinks at that spot until the step is struck off. While a step is there, yellow takes 75% of the bar. Red can break the point.
+10. With the pressure flaker, the bar returns for flake length, with the same green, yellow, and red bands.
+11. The dashed outline is the point you are working toward, except in Freestyle. As the piece gets closer to finished, the arrow swings faster and the ball slides faster. Pressure flaking slows the ball by another 30% and leaves narrow scars.
 
 A clean strike needs the ball near the center and the square in the green. Pressure flaking also needs the length square in the green.
 
 Each strike plays a sound cut from a real knapping recording. On iPhone the sounds play even when the Ring/Silent switch is on. Turn the volume up if the strikes are quiet. After pulling this change, run the app from Xcode again so the bundled game includes the sound files. The hammerstone is a glassy clack. The antler billet and copper bopper are a duller clack and thud. The pressure flaker is a short hollow click. The recording is Video S1 from Uomini and Meyer, PLOS ONE, 2013, DOI 10.1371/journal.pone.0072693, used under Creative Commons Attribution 3.0. The clips were trimmed and filtered for each tool.
 
-When the piece is far enough along, use the check mark to set the point down and grade it.
+When the piece is far enough along, use the check mark to set the point down and grade it. Sell a finished point for shells. At a grade of 90, a freestyle point sells for 12 shells, Mousterian 18, Levallois 22, Stillbay 30, Aterian 36, Clovis 42, Dalton 50, Folsom 58, Fishtail 68, Cahokia 75, and Solutrean 85. The grade moves that price by up to 7% either way. A broken piece cannot be sold. The purse is kept on this device.
 
 ## iPhone
 

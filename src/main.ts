@@ -10,6 +10,14 @@ import {
   type ToolDef,
   type ToolId,
 } from './data.ts'
+import {
+  STONE_PRICES,
+  heatTreat,
+  loadShells,
+  priceLabel,
+  saleValue,
+  saveShells,
+} from './market.ts'
 import { POINTS, pointPreviewPath, type PointId } from './points.ts'
 import {
   angleAt,
@@ -18,6 +26,7 @@ import {
   barBands,
   clamp,
   createPiece,
+  createSpall,
   gradePiece,
   massOutside,
   nearestEdge,
@@ -33,7 +42,8 @@ import {
   type StrikeSpot,
 } from './stone.ts'
 
-type Screen = 'stone' | 'point' | 'tool' | 'play' | 'result'
+type Screen = 'stone' | 'point' | 'blank' | 'tool' | 'play' | 'result'
+type BlankId = 'cobble' | 'spall'
 
 const TUTORIAL_KEY = 'flintknapping-tutorial-seen'
 type Phase = 'place' | 'accuracy' | 'power' | 'length' | 'resolve'
@@ -58,7 +68,12 @@ const state = {
   screen: 'stone' as Screen,
   stoneId: null as StoneId | null,
   pointId: null as PointId | 'freestyle' | null,
+  blank: 'cobble' as BlankId,
+  heated: false,
   toolId: null as ToolId | null,
+  shells: loadShells(),
+  sold: false,
+  paid: 0,
   piece: null as StonePiece | null,
   startMass: 1,
   seed: 1,
@@ -97,7 +112,26 @@ let layout = { cx: 0, cy: 0, scale: 1, width: 0, height: 0 }
 
 function stone(): StoneDef {
   if (!state.stoneId) throw new Error('No stone selected')
-  return stoneById(state.stoneId)
+  const base = stoneById(state.stoneId)
+  return state.heated ? heatTreat(base) : base
+}
+
+function purse(): string {
+  return `<p class="purse">${state.shells} ${state.shells === 1 ? 'shell' : 'shells'}</p>`
+}
+
+function priceStone(): number {
+  if (!state.stoneId) return 0
+  return STONE_PRICES[state.stoneId].stone
+}
+
+function tripCost(): number {
+  if (!state.stoneId) return 0
+  const price = STONE_PRICES[state.stoneId]
+  let total = price.stone
+  if (state.blank === 'spall') total += price.spall
+  if (state.heated && price.heat !== null) total += price.heat
+  return total
 }
 
 function tool(): ToolDef {
@@ -140,6 +174,7 @@ function render(): void {
 
   if (state.screen === 'stone') app.innerHTML = stoneView()
   else if (state.screen === 'point') app.innerHTML = pointView()
+  else if (state.screen === 'blank') app.innerHTML = blankView()
   else if (state.screen === 'tool') app.innerHTML = toolView()
   else if (state.screen === 'result') app.innerHTML = resultView()
   else app.innerHTML = playView()
@@ -165,26 +200,29 @@ function markTutorialSeen(): void {
 }
 
 function stoneView(): string {
-  const cards = STONES.map(
-    (item) => `
-        <button class="choice stone-choice ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button">
+  const cards = STONES.map((item) => {
+    const price = STONE_PRICES[item.id]
+    const affordable = state.shells >= price.stone
+    return `
+        <button class="choice stone-choice ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button" ${affordable ? '' : 'disabled'}>
         <span class="swatch" style="--stone:${item.body}; --stone-dark:${item.bodyDark}; --cortex:${item.cortex}"></span>
         <span class="choice-copy">
-          <span class="choice-kicker">${item.origin}</span>
+          <span class="choice-kicker">${item.origin} · ${priceLabel(price.stone)}</span>
           <strong>${item.name}</strong>
           <span>${item.blurb}</span>
         </span>
       </button>
-    `,
-  ).join('')
+    `
+  }).join('')
 
   return `
     <main class="shell">
       <header class="topbar">
         <p class="eyebrow">Stone</p>
+        ${purse()}
       </header>
       <h1>Choose the stone</h1>
-      <p class="lede">Each piece breaks differently. Glass wants a light hand. Quartzite wants a heavier one.</p>
+      <p class="lede">Quartzite is free. Better stone costs shells. Sell a finished point to buy the next piece.</p>
       <div class="choice-grid">${cards}</div>
       <div class="footer-actions">
         <button class="primary" data-action="to-point" type="button" ${state.stoneId ? '' : 'disabled'}>Choose a point</button>
@@ -225,13 +263,49 @@ function pointView(): string {
     <main class="shell">
       <header class="topbar">
         <button class="ghost" data-action="stone" type="button">Back</button>
-        <p class="eyebrow">${state.stoneId ? stoneById(state.stoneId).name : 'Point'}</p>
+        ${purse()}
       </header>
       <h1>Choose the point</h1>
       <p class="lede">Pick a named point, or freestyle and shape the stone without a pattern.</p>
       <div class="choice-grid">${freestyleCard}${cards}</div>
       <div class="footer-actions">
-        <button class="primary" data-action="to-tool" type="button" ${state.pointId ? '' : 'disabled'}>Choose a tool</button>
+        <button class="primary" data-action="to-blank" type="button" ${state.pointId ? '' : 'disabled'}>${state.pointId === 'freestyle' ? 'Choose a tool' : 'Choose a blank'}</button>
+      </div>
+    </main>
+  `
+}
+
+function blankView(): string {
+  const price = state.stoneId ? STONE_PRICES[state.stoneId] : null
+  const spallCost = price?.spall ?? 0
+  const stoneCost = price?.stone ?? 0
+  const canSpall = state.shells >= stoneCost + spallCost
+  return `
+    <main class="shell">
+      <header class="topbar">
+        <button class="ghost" data-action="point" type="button">Back</button>
+        ${purse()}
+      </header>
+      <h1>Choose the blank</h1>
+      <p class="lede">A cobble comes with the stone. A spall is already closer to the point, and it costs shells.</p>
+      <div class="choice-grid">
+        <button class="choice blank-choice ${state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button">
+          <span class="choice-copy">
+            <span class="choice-kicker">Included</span>
+            <strong>Cobble</strong>
+            <span>A round piece. You take off all of the extra stone yourself.</span>
+          </span>
+        </button>
+        <button class="choice blank-choice ${state.blank === 'spall' ? 'selected' : ''}" data-blank="spall" type="button" ${canSpall ? '' : 'disabled'}>
+          <span class="choice-copy">
+            <span class="choice-kicker">${priceLabel(spallCost)}</span>
+            <strong>Spall</strong>
+            <span>Struck closer to the outline, and already thinner than a cobble.</span>
+          </span>
+        </button>
+      </div>
+      <div class="footer-actions">
+        <button class="primary" data-action="to-tool" type="button">Choose a tool</button>
       </div>
     </main>
   `
@@ -251,20 +325,40 @@ function toolView(): string {
     `,
   ).join('')
 
-  const backAction = state.resumePlay ? 'resume' : 'point'
+  const backAction = state.resumePlay ? 'resume' : state.pointId === 'freestyle' ? 'point' : 'blank'
   const beginLabel = state.resumePlay ? 'Back to the bench' : 'Sit down to knap'
+  const heat = state.stoneId ? STONE_PRICES[state.stoneId].heat : null
+  const heatCost = heat ?? 0
+  const reserved = (priceStone()) + (state.blank === 'spall' && state.stoneId ? STONE_PRICES[state.stoneId].spall : 0)
+  const canHeat = heat !== null && (state.heated || state.shells >= reserved + heatCost)
+  const heatNote =
+    heat === null
+      ? 'Obsidian is not heat treated.'
+      : `Heat treating costs ${priceLabel(heatCost)}. The stone works 30% more easily and takes a brighter shine.`
+  const ready = Boolean(state.toolId) && (state.resumePlay || state.shells >= tripCost())
 
   return `
     <main class="shell">
       <header class="topbar">
         <button class="ghost" data-action="${backAction}" type="button">Back</button>
-        <p class="eyebrow">${state.stoneId ? stoneById(state.stoneId).name : 'Tool'}</p>
+        ${purse()}
       </header>
       <h1>Choose the tool</h1>
       <p class="lede">You can change tools at the bench. A hammerstone opens the cobble. A flaker finishes the edge.</p>
+      ${
+        state.resumePlay
+          ? ''
+          : `<button class="choice heat-choice ${state.heated ? 'selected' : ''}" data-heat="toggle" type="button" ${heat === null || (!state.heated && !canHeat) ? 'disabled' : ''}>
+              <span class="choice-copy">
+                <span class="choice-kicker">${heat === null ? 'Not for this stone' : priceLabel(heatCost)}</span>
+                <strong>${state.heated ? 'Heat treated' : 'Heat treat this stone'}</strong>
+                <span>${heatNote}</span>
+              </span>
+            </button>`
+      }
       <div class="choice-grid">${cards}</div>
       <div class="footer-actions">
-        <button class="primary" data-action="begin" type="button" ${state.toolId ? '' : 'disabled'}>${beginLabel}</button>
+        <button class="primary" data-action="begin" type="button" ${ready ? '' : 'disabled'}>${beginLabel}</button>
       </div>
     </main>
   `
@@ -315,8 +409,16 @@ function resultView(): string {
         <canvas id="bench" aria-label="Finished stone"></canvas>
       </div>
       <p class="hint">${piece().strikes} strikes · ${piece().cleanFlakes} clean flakes · ${piece().flaws.length} ${piece().flaws.length === 1 ? 'flaw' : 'flaws'}</p>
+      ${purse()}
       <div class="footer-actions">
-        <button class="primary" data-action="again" type="button">Knap another stone</button>
+        ${
+          broken || !grade
+            ? ''
+            : state.sold
+              ? `<button class="secondary" type="button" disabled>Sold</button>`
+              : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(saleValue(state.pointId ?? 'freestyle', grade.score))}</button>`
+        }
+        <button class="${broken || state.sold || !grade ? 'primary' : 'secondary'}" data-action="again" type="button">Knap another stone</button>
         <button class="secondary" data-action="stone" type="button">Choose another stone</button>
       </div>
     </main>
@@ -330,6 +432,21 @@ function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-stone]').forEach((button) => {
     button.addEventListener('click', () => {
       state.stoneId = button.dataset.stone as StoneId
+      state.blank = 'cobble'
+      state.heated = false
+      render()
+    })
+  })
+  app.querySelectorAll<HTMLButtonElement>('[data-blank]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.blank = button.dataset.blank as BlankId
+      render()
+    })
+  })
+  app.querySelectorAll<HTMLButtonElement>('[data-heat]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!state.stoneId || STONE_PRICES[state.stoneId].heat === null) return
+      state.heated = !state.heated
       render()
     })
   })
@@ -361,6 +478,26 @@ function onAction(action: string): void {
     render()
     return
   }
+  if (action === 'point' && state.stoneId) {
+    state.screen = 'point'
+    render()
+    return
+  }
+  if (action === 'to-blank' && state.stoneId && state.pointId) {
+    if (state.pointId === 'freestyle') {
+      state.blank = 'cobble'
+      state.screen = 'tool'
+    } else {
+      state.screen = 'blank'
+    }
+    render()
+    return
+  }
+  if (action === 'blank' && state.pointId && state.pointId !== 'freestyle') {
+    state.screen = 'blank'
+    render()
+    return
+  }
   if (action === 'to-tool' && state.stoneId && state.pointId) {
     state.screen = 'tool'
     render()
@@ -370,6 +507,13 @@ function onAction(action: string): void {
     state.screen = 'play'
     state.phase = 'place'
     state.resumePlay = false
+    render()
+    return
+  }
+  if (action === 'sell' && state.piece && state.grade && !state.piece.broken && !state.sold && state.pointId) {
+    state.shells += saleValue(state.pointId, state.grade.score)
+    state.sold = true
+    saveShells(state.shells)
     render()
     return
   }
@@ -421,8 +565,14 @@ function beginPiece(): void {
   if (!state.pointId) return
   if (state.pointId === 'freestyle') setFreestyle(true)
   else setActivePoint(state.pointId)
+  const cost = tripCost()
+  if (state.shells < cost) return
+  state.shells -= cost
+  state.paid = cost
+  state.sold = false
+  saveShells(state.shells)
   state.seed = Math.floor(Math.random() * 1000) + 1
-  state.piece = createPiece(state.seed)
+  state.piece = state.blank === 'spall' && state.pointId !== 'freestyle' ? createSpall(state.seed) : createPiece(state.seed)
   state.startMass = massOutside(state.piece)
   state.screen = 'play'
   state.phase = 'place'

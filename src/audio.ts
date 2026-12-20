@@ -4,6 +4,60 @@ let context: AudioContext | null = null
 let loading: Promise<void> | null = null
 let silentLoop: HTMLAudioElement | null = null
 
+const VOLUME_KEY = 'flintknapping-volume'
+const MUTE_KEY = 'flintknapping-muted'
+
+function readVolume(): number {
+  try {
+    const raw = localStorage.getItem(VOLUME_KEY)
+    const value = raw === null ? 1 : Number(raw)
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1
+  } catch {
+    return 1
+  }
+}
+
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+let volume = readVolume()
+let muted = readMuted()
+
+function level(): number {
+  return muted ? 0 : volume
+}
+
+export function noiseVolume(): number {
+  return volume
+}
+
+export function noiseMuted(): boolean {
+  return muted
+}
+
+export function setNoiseVolume(next: number): void {
+  volume = Math.max(0, Math.min(1, next))
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume))
+  } catch {
+    // Volume still applies for this sitting.
+  }
+}
+
+export function setNoiseMuted(next: boolean): void {
+  muted = next
+  try {
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0')
+  } catch {
+    // Mute still applies for this sitting.
+  }
+}
+
 const buffers: Record<string, AudioBuffer[]> = {}
 const clipUrls: Record<string, string[]> = {}
 
@@ -92,12 +146,12 @@ export function unlockAudio(): void {
 
 function tone(frequency: number, duration: number, type: OscillatorType, gain: number): void {
   const ctx = audio()
-  if (!ctx) return
+  if (!ctx || level() <= 0) return
   const osc = ctx.createOscillator()
   const amp = ctx.createGain()
   osc.type = type
   osc.frequency.value = frequency
-  amp.gain.value = gain
+  amp.gain.value = gain * level()
   amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration)
   osc.connect(amp)
   amp.connect(ctx.destination)
@@ -107,7 +161,7 @@ function tone(frequency: number, duration: number, type: OscillatorType, gain: n
 
 function noise(duration: number, gain: number, highpass: number): void {
   const ctx = audio()
-  if (!ctx) return
+  if (!ctx || level() <= 0) return
   const length = Math.floor(ctx.sampleRate * duration)
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
   const data = buffer.getChannelData(0)
@@ -118,7 +172,7 @@ function noise(duration: number, gain: number, highpass: number): void {
   filter.type = 'highpass'
   filter.frequency.value = highpass
   const amp = ctx.createGain()
-  amp.gain.value = gain
+  amp.gain.value = gain * level()
   amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration)
   source.connect(filter)
   filter.connect(amp)
@@ -128,11 +182,12 @@ function noise(duration: number, gain: number, highpass: number): void {
 
 function playElement(url: string, gain: number): void {
   const clip = new Audio(url)
-  clip.volume = Math.max(0, Math.min(1, gain))
+  clip.volume = Math.max(0, Math.min(1, gain * level()))
   void clip.play().catch(() => {})
 }
 
 function playBuffer(tool: string, gain: number): boolean {
+  if (level() <= 0) return true
   const ctx = audio()
   const list = buffers[tool]
   if (ctx && list && list.length > 0 && ctx.state === 'running') {
@@ -140,14 +195,14 @@ function playBuffer(tool: string, gain: number): boolean {
     source.buffer = list[Math.floor(Math.random() * list.length)]
     source.playbackRate.value = 0.96 + Math.random() * 0.08
     const amp = ctx.createGain()
-    amp.gain.value = gain
+    amp.gain.value = gain * level()
     source.connect(amp)
     amp.connect(ctx.destination)
     source.start()
     return true
   }
   const urls = clipUrls[tool]
-  if (urls && urls.length > 0) {
+  if (urls && urls.length > 0 && level() > 0) {
     playElement(urls[Math.floor(Math.random() * urls.length)], gain)
     return true
   }

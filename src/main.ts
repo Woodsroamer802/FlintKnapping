@@ -1,5 +1,15 @@
 import './style.css'
-import { playMiss, playPlace, playShatter, playStrike, unlockAudio } from './audio.ts'
+import {
+  noiseMuted,
+  noiseVolume,
+  playMiss,
+  playPlace,
+  playShatter,
+  playStrike,
+  setNoiseMuted,
+  setNoiseVolume,
+  unlockAudio,
+} from './audio.ts'
 import {
   STONES,
   TOOLS,
@@ -51,6 +61,8 @@ type BlankId = 'cobble' | 'spall'
 
 const TUTORIAL_KEY = 'flintknapping-tutorial-seen'
 const SAVE_KEY = 'flintknapping-progress'
+const PLAY_MS_KEY = 'flintknapping-play-ms'
+const AD_DUE_KEY = 'flintknapping-ad-due'
 type Phase = 'place' | 'accuracy' | 'power' | 'length' | 'resolve'
 
 type Particle = {
@@ -95,6 +107,10 @@ const state = {
   lockUntil: 0,
   tutorial: false,
   resumePlay: false,
+  settingsOpen: false,
+  breakSaved: false,
+  ad: null as null | 'interstitial' | 'double' | 'save',
+  saveWarn: false,
   pointInfo: false,
   stoneInfo: false,
   toolInfo: false,
@@ -115,6 +131,10 @@ const motion = {
   dotR: 8,
 }
 
+let playMs = readNumber(PLAY_MS_KEY, 0)
+let adDueMs = readNumber(AD_DUE_KEY, 0) || nextAdDue()
+let playTick = 0
+
 let canvas: HTMLCanvasElement | null = null
 let ctx: CanvasRenderingContext2D | null = null
 let particles: Particle[] = []
@@ -130,6 +150,109 @@ function stone(): StoneDef {
 
 function purse(): string {
   return `<p class="purse" aria-label="${state.shells} shells"><span>${state.shells}</span>${clamshellIcon()}</p>`
+}
+
+function settingsButton(): string {
+  return `<button class="settings-btn" data-action="open-settings" type="button" aria-label="Settings">Settings</button>`
+}
+
+function topEnd(): string {
+  return `<div class="top-end">${settingsButton()}${purse()}</div>`
+}
+
+function readNumber(key: string, fallback: number): number {
+  try {
+    const raw = localStorage.getItem(key)
+    const value = raw === null ? fallback : Number(raw)
+    return Number.isFinite(value) ? value : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeNumber(key: string, value: number): void {
+  try {
+    localStorage.setItem(key, String(Math.max(0, Math.round(value))))
+  } catch {
+    // The clock still runs for this sitting.
+  }
+}
+
+function nextAdDue(): number {
+  return 180000 + Math.floor(Math.random() * 120000)
+}
+
+function flushPlayClock(): void {
+  // playTick is only set while the bench is visible, so the elapsed slice is knapping time
+  // even if this flush runs just after leaving the bench or hiding the page.
+  if (playTick) playMs += Math.max(0, Date.now() - playTick)
+  playTick = state.screen === 'play' && document.visibilityState === 'visible' ? Date.now() : 0
+  writeNumber(PLAY_MS_KEY, playMs)
+  writeNumber(AD_DUE_KEY, adDueMs)
+}
+
+function queueEndAd(): void {
+  flushPlayClock()
+  if (playMs >= adDueMs) state.ad = 'interstitial'
+}
+
+function pointWorth(): number {
+  if (!state.pointId || !state.grade) return 0
+  const base = saleValue(state.pointId, state.grade.score, state.difficulty)
+  if (state.breakSaved && state.difficulty === 'expert') return Math.max(1, Math.round(base * 0.75))
+  return base
+}
+
+function pageChrome(): string {
+  const banner =
+    state.screen === 'play'
+      ? ''
+      : `<aside class="ad-banner" aria-label="Test ad"><span>Test ad</span></aside>`
+  const settings = state.settingsOpen
+    ? `<div class="settings-panel" role="dialog" aria-label="Settings">
+        <p class="settings-title">Noise</p>
+        <label class="settings-volume">Volume
+          <input id="noise-volume" type="range" min="0" max="100" value="${Math.round(noiseVolume() * 100)}" />
+        </label>
+        <button class="secondary" data-action="toggle-noise" type="button">${noiseMuted() ? 'Turn noise on' : 'Turn noise off'}</button>
+        <button class="primary" data-action="close-settings" type="button">Close</button>
+      </div>`
+    : ''
+  const warn = state.saveWarn
+    ? `<div class="ad-overlay" role="dialog" aria-label="Expert save warning">
+        <div class="test-ad">
+          <p class="ad-kicker">Expert penalty</p>
+          <p>Saving this broken point on Expert cuts its sale price by 25%.</p>
+          <div class="tutorial-actions">
+            <button class="secondary" data-action="cancel-save" type="button">Cancel</button>
+            <button class="primary" data-action="confirm-save" type="button">Watch test ad</button>
+          </div>
+        </div>
+      </div>`
+    : ''
+  const ad = state.ad
+    ? `<div class="ad-overlay" role="dialog" aria-label="Test ad">
+        <div class="test-ad">
+          <p class="ad-kicker">Test ad</p>
+          <p>${
+            state.ad === 'interstitial'
+              ? 'A full-screen ad will play here after the game is finished.'
+              : state.ad === 'double'
+                ? 'Finish this test ad to sell the point for double shells.'
+                : 'Finish this test ad to save the broken point.'
+          }</p>
+          <div class="tutorial-actions">
+            ${
+              state.ad === 'interstitial'
+                ? `<button class="primary" data-action="close-ad" type="button">Close</button>`
+                : `<button class="secondary" data-action="cancel-ad" type="button">Cancel</button>
+                   <button class="primary" data-action="finish-ad" type="button">Finish test ad</button>`
+            }
+          </div>
+        </div>
+      </div>`
+    : ''
+  return `${banner}${settings}${warn}${ad}`
 }
 
 function tripCost(): number {
@@ -184,6 +307,7 @@ function pressureFlaking(): boolean {
 }
 
 function render(): void {
+  flushPlayClock()
   stopLoop()
   canvas = null
   ctx = null
@@ -196,8 +320,10 @@ function render(): void {
   else if (state.screen === 'result') app.innerHTML = resultView()
   else app.innerHTML = playView()
 
+  app.insertAdjacentHTML('beforeend', pageChrome())
   bind()
   document.body.dataset.screen = state.screen
+  document.body.dataset.ad = state.screen === 'play' ? 'off' : 'banner'
   if (state.screen === 'play' || state.screen === 'result') mountCanvas()
   window.scrollTo(0, 0)
   saveProgress()
@@ -247,6 +373,7 @@ function saveProgress(): void {
         toolId: state.toolId,
         shells: state.shells,
         sold: state.sold,
+        breakSaved: state.breakSaved,
         paid: state.paid,
         piece: state.piece,
         startMass: state.startMass,
@@ -294,6 +421,7 @@ function restoreProgress(): void {
     state.toolId = knownTool ? toolId : null
     state.shells = typeof saved.shells === 'number' ? Math.max(0, Math.floor(saved.shells)) : loadShells()
     state.sold = saved.sold === true
+    state.breakSaved = saved.breakSaved === true
     state.paid = typeof saved.paid === 'number' ? saved.paid : 0
     state.piece = piece && piece.radii?.length === SAMPLE_COUNT ? piece : null
     state.startMass = typeof saved.startMass === 'number' ? saved.startMass : 1
@@ -512,7 +640,7 @@ function stoneView(): string {
       ${quarryScene()}
       <header class="topbar">
         <span></span>
-        ${purse()}
+        ${topEnd()}
       </header>
       <div class="hide">
         ${hideSkin()}
@@ -601,7 +729,7 @@ function pointView(): string {
     <main class="shell point-shell">
       <header class="topbar">
         <button class="arrow-btn" data-action="blank" type="button" aria-label="Back">${leftArrowhead()}</button>
-        ${purse()}
+        ${topEnd()}
       </header>
       <div class="sheep">
         ${sheepSkin()}
@@ -708,7 +836,7 @@ function blankView(): string {
       ${woodlandScene()}
       <header class="topbar">
         <button class="arrow-btn" data-action="stone" type="button" aria-label="Back">${leftArrowhead()}</button>
-        ${purse()}
+        ${topEnd()}
       </header>
       <div class="prep-stage">
         <button class="prep-pick ${state.blankPicked && state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button" aria-label="Cobble" ${canCobble ? '' : 'disabled'}>
@@ -752,7 +880,7 @@ function difficultyView(): string {
     <main class="shell diff-shell">
       <header class="topbar">
         <button class="arrow-btn" data-action="tool-back" type="button" aria-label="Back">${leftArrowhead()}</button>
-        ${purse()}
+        ${topEnd()}
       </header>
       <div class="diff-hide">
         <div class="choice-grid diff-grid">
@@ -802,7 +930,7 @@ function toolView(): string {
       </div>
       <header class="topbar">
         <button class="arrow-btn" data-action="${backAction}" type="button" aria-label="Back">${leftArrowhead()}</button>
-        ${purse()}
+        ${topEnd()}
       </header>
       <div class="tool-grid">${examples}</div>
       </div>
@@ -833,6 +961,7 @@ function playView(): string {
             <circle cx="38" cy="23" r="1.3" fill="#2a160e"/>
           </svg>
         </button>
+        <button class="icon-btn settings-icon" data-action="open-settings" type="button" aria-label="Settings">Vol</button>
         <button class="icon-btn" data-action="finish" type="button" aria-label="Set the point down" ${finishReady() ? '' : 'disabled'}>
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M6 17 L13 25" stroke="#c4a070" stroke-width="3.2" stroke-linecap="round"/>
@@ -865,24 +994,42 @@ function tutorialView(): string {
 function resultView(): string {
   const broken = piece().broken
   const grade = state.grade
+  const worth = pointWorth()
+  const canDouble = !broken && !!grade && !state.sold && !state.breakSaved
   return `
     <main class="shell result-shell">
       <p class="eyebrow">${stone().name}</p>
       <h1>${broken ? 'Broken on the bench' : (grade?.title ?? 'Set down')}</h1>
-      <p class="lede">${broken ? 'The piece split. A new stone is the only way on.' : (grade?.detail ?? '')}</p>
+      <p class="lede">${
+        broken
+          ? 'The piece split. Watch a test ad to save it, or start a new stone.'
+          : (grade?.detail ?? '')
+      }</p>
       ${broken ? '' : `<p class="score">${grade?.score ?? 0}<span> / 100</span></p>`}
+      ${
+        !broken && state.breakSaved && state.difficulty === 'expert'
+          ? '<p class="hint">This point was saved on Expert, so it sells for 25% less.</p>'
+          : ''
+      }
       <div class="stage-wrap result-stage">
         <canvas id="bench" aria-label="Finished stone"></canvas>
       </div>
       <p class="hint">${piece().strikes} strikes · ${piece().cleanFlakes} clean flakes · ${piece().flaws.length} ${piece().flaws.length === 1 ? 'flaw' : 'flaws'}</p>
-      ${purse()}
+      ${topEnd()}
       <div class="footer-actions">
         ${
-          broken || !grade
-            ? ''
-            : state.sold
-              ? `<button class="secondary" type="button" disabled>Sold</button>`
-              : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(saleValue(state.pointId ?? 'freestyle', grade.score, state.difficulty))}</button>`
+          broken
+            ? `<button class="primary" data-action="offer-save" type="button">Watch test ad to save the point</button>`
+            : !grade
+              ? ''
+              : state.sold
+                ? `<button class="secondary" type="button" disabled>Sold</button>`
+                : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(worth)}</button>
+                   ${
+                     canDouble
+                       ? `<button class="secondary" data-action="offer-double" type="button">Watch test ad to sell for ${priceLabel(worth * 2)}</button>`
+                       : ''
+                   }`
         }
         <button class="${broken || state.sold || !grade ? 'primary' : 'secondary'}" data-action="again" type="button">Knap another stone</button>
         <button class="secondary" data-action="stone" type="button">Back to the quarry</button>
@@ -894,6 +1041,16 @@ function resultView(): string {
 function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
     button.addEventListener('click', () => onAction(button.dataset.action ?? ''))
+  })
+  app.querySelector<HTMLInputElement>('#noise-volume')?.addEventListener('input', (event) => {
+    const input = event.currentTarget
+    if (!(input instanceof HTMLInputElement)) return
+    setNoiseVolume(Number(input.value) / 100)
+    if (noiseMuted() && Number(input.value) > 0) {
+      setNoiseMuted(false)
+      const toggle = app.querySelector<HTMLButtonElement>('[data-action="toggle-noise"]')
+      if (toggle) toggle.textContent = 'Turn noise off'
+    }
   })
   app.querySelectorAll<HTMLButtonElement>('[data-stone]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -1044,9 +1201,82 @@ function onAction(action: string): void {
     return
   }
   if (action === 'sell' && state.piece && state.grade && !state.piece.broken && !state.sold && state.pointId) {
-    state.shells += saleValue(state.pointId, state.grade.score, state.difficulty)
+    state.shells += pointWorth()
     state.sold = true
     saveShells(state.shells)
+    render()
+    return
+  }
+  if (action === 'open-settings') {
+    state.settingsOpen = true
+    render()
+    return
+  }
+  if (action === 'close-settings') {
+    state.settingsOpen = false
+    render()
+    return
+  }
+  if (action === 'toggle-noise') {
+    setNoiseMuted(!noiseMuted())
+    render()
+    return
+  }
+  if (action === 'offer-double' && state.piece && state.grade && !state.piece.broken && !state.sold && !state.breakSaved) {
+    state.ad = 'double'
+    render()
+    return
+  }
+  if (action === 'offer-save' && state.piece?.broken) {
+    if (state.difficulty === 'expert') {
+      state.saveWarn = true
+      render()
+      return
+    }
+    state.ad = 'save'
+    render()
+    return
+  }
+  if (action === 'confirm-save' && state.piece?.broken) {
+    state.saveWarn = false
+    state.ad = 'save'
+    render()
+    return
+  }
+  if (action === 'cancel-save') {
+    state.saveWarn = false
+    render()
+    return
+  }
+  if (action === 'cancel-ad') {
+    state.ad = null
+    render()
+    return
+  }
+  if (action === 'close-ad' && state.ad === 'interstitial') {
+    state.ad = null
+    playMs = 0
+    adDueMs = nextAdDue()
+    writeNumber(PLAY_MS_KEY, playMs)
+    writeNumber(AD_DUE_KEY, adDueMs)
+    render()
+    return
+  }
+  if (action === 'finish-ad' && state.ad === 'double' && state.piece && state.grade && !state.sold && !state.breakSaved && state.pointId) {
+    state.shells += pointWorth() * 2
+    state.sold = true
+    state.ad = null
+    saveShells(state.shells)
+    render()
+    return
+  }
+  if (action === 'finish-ad' && state.ad === 'save' && state.piece?.broken) {
+    state.piece.broken = false
+    state.breakSaved = true
+    state.ad = null
+    state.screen = 'play'
+    state.phase = 'place'
+    state.spot = null
     render()
     return
   }
@@ -1104,6 +1334,7 @@ function beginPiece(): void {
   state.shells -= cost
   state.paid = cost
   state.sold = false
+  state.breakSaved = false
   saveShells(state.shells)
   state.seed = Math.floor(Math.random() * 1000) + 1
   state.piece = state.blank === 'spall' && state.pointId !== 'freestyle' ? createSpall(state.seed) : createPiece(state.seed)
@@ -1123,6 +1354,7 @@ function finishPiece(): void {
   if (!state.piece || !finishReady()) return
   state.grade = gradePiece(state.piece, state.startMass)
   state.screen = 'result'
+  queueEndAd()
   render()
 }
 
@@ -1279,6 +1511,7 @@ function settleStrike(): void {
     if (!state.piece || state.screen !== 'play') return
     if (piece().broken) {
       state.screen = 'result'
+      queueEndAd()
       render()
       return
     }
@@ -1986,10 +2219,17 @@ if (import.meta.env.PROD && location.protocol.startsWith('http') && 'serviceWork
   })
 }
 
-window.addEventListener('pagehide', () => saveProgress())
+window.addEventListener('pagehide', () => {
+  flushPlayClock()
+  saveProgress()
+})
 document.addEventListener('visibilitychange', () => {
+  flushPlayClock()
   if (document.visibilityState === 'hidden') saveProgress()
 })
 
 restoreProgress()
 render()
+window.setInterval(() => {
+  if (state.screen === 'play') flushPlayClock()
+}, 1000)

@@ -157,7 +157,7 @@ function settingsButton(): string {
 }
 
 function topEnd(): string {
-  return `<div class="top-end">${settingsButton()}${purse()}</div>`
+  return `<div class="top-end">${purse()}</div>`
 }
 
 function readNumber(key: string, fallback: number): number {
@@ -640,6 +640,7 @@ function stoneView(): string {
       ${quarryScene()}
       <header class="topbar">
         <span></span>
+        ${settingsButton()}
         ${topEnd()}
       </header>
       <div class="hide">
@@ -961,7 +962,6 @@ function playView(): string {
             <circle cx="38" cy="23" r="1.3" fill="#2a160e"/>
           </svg>
         </button>
-        <button class="icon-btn settings-icon" data-action="open-settings" type="button" aria-label="Settings">Vol</button>
         <button class="icon-btn" data-action="finish" type="button" aria-label="Set the point down" ${finishReady() ? '' : 'disabled'}>
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M6 17 L13 25" stroke="#c4a070" stroke-width="3.2" stroke-linecap="round"/>

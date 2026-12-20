@@ -860,10 +860,11 @@ body[data-screen="blank"] .settings-btn {
   background: rgba(255, 248, 236, 0.72);
 }
 
-.settings-icon {
-  width: 44px;
-  font-size: 0.72rem;
-  color: #f6efe4;
+body[data-screen="stone"] .settings-btn {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  z-index: 4;
 }
 
 .ad-banner {

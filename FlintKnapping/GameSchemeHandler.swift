@@ -30,11 +30,20 @@ final class GameSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
 
-        let response = URLResponse(
+        let response = HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: [
+                "Content-Type": mimeType(for: fileURL.pathExtension),
+                "Content-Length": "\(data.count)",
+                "Cache-Control": "no-cache",
+            ]
+        ) ?? URLResponse(
             url: url,
             mimeType: mimeType(for: fileURL.pathExtension),
             expectedContentLength: data.count,
-            textEncodingName: "utf-8"
+            textEncodingName: nil
         )
         urlSchemeTask.didReceive(response)
         urlSchemeTask.didReceive(data)

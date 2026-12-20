@@ -2,8 +2,10 @@ import type { ToolId } from './data.ts'
 
 let context: AudioContext | null = null
 let loading: Promise<void> | null = null
+let silentLoop: HTMLAudioElement | null = null
 
 const buffers: Record<string, AudioBuffer[]> = {}
+const clipUrls: Record<string, string[]> = {}
 
 const STRIKE_FILES: Record<ToolId, string[]> = {
   hammerstone: ['sounds/hammer-1.wav', 'sounds/hammer-2.wav', 'sounds/hammer-3.wav'],
@@ -12,18 +14,41 @@ const STRIKE_FILES: Record<ToolId, string[]> = {
   flaker: ['sounds/flaker-1.wav', 'sounds/flaker-2.wav', 'sounds/flaker-3.wav'],
 }
 
+function soundUrl(path: string): string {
+  return new URL(path, document.baseURI).href
+}
+
+function preferPlaybackSession(): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (session) session.type = 'playback'
+}
+
 function audio(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null
+  preferPlaybackSession()
   if (!context) context = new AudioContext()
   if (context.state === 'suspended') void context.resume()
   return context
 }
 
+function unlockMediaChannel(): void {
+  preferPlaybackSession()
+  if (silentLoop) {
+    if (silentLoop.paused) void silentLoop.play().catch(() => {})
+    return
+  }
+  const loop = new Audio(soundUrl('sounds/silence.wav'))
+  loop.loop = true
+  loop.volume = 0.01
+  silentLoop = loop
+  void loop.play().catch(() => {})
+}
+
 async function loadClip(ctx: AudioContext, path: string): Promise<AudioBuffer | null> {
   try {
-    const response = await fetch(path)
-    if (!response.ok) return null
+    const response = await fetch(soundUrl(path))
     const bytes = await response.arrayBuffer()
+    if (bytes.byteLength === 0) return null
     return await ctx.decodeAudioData(bytes.slice(0))
   } catch {
     return null
@@ -37,19 +62,29 @@ async function loadSamples(): Promise<void> {
   for (const [tool, files] of Object.entries(STRIKE_FILES)) {
     jobs.push(
       Promise.all(files.map((file) => loadClip(ctx, file))).then((loaded) => {
-        buffers[tool] = loaded.filter((clip): clip is AudioBuffer => clip !== null)
+        const ready = loaded.filter((clip): clip is AudioBuffer => clip !== null)
+        buffers[tool] = ready
+        clipUrls[tool] = files.map(soundUrl)
       }),
     )
   }
   jobs.push(
     loadClip(ctx, 'sounds/shatter.wav').then((clip) => {
       buffers.shatter = clip ? [clip] : []
+      clipUrls.shatter = [soundUrl('sounds/shatter.wav')]
     }),
   )
   await Promise.all(jobs)
+  const loadedAny = Object.values(buffers).some((list) => list.length > 0)
+  if (!loadedAny) loading = null
 }
 
 export function unlockAudio(): void {
+  unlockMediaChannel()
+  for (const [tool, files] of Object.entries(STRIKE_FILES)) {
+    clipUrls[tool] = files.map(soundUrl)
+  }
+  clipUrls.shatter = [soundUrl('sounds/shatter.wav')]
   const ctx = audio()
   if (!ctx || loading) return
   loading = loadSamples()
@@ -91,18 +126,32 @@ function noise(duration: number, gain: number, highpass: number): void {
   source.start()
 }
 
-function playBuffer(list: AudioBuffer[] | undefined, gain: number): boolean {
+function playElement(url: string, gain: number): void {
+  const clip = new Audio(url)
+  clip.volume = Math.max(0, Math.min(1, gain))
+  void clip.play().catch(() => {})
+}
+
+function playBuffer(tool: string, gain: number): boolean {
   const ctx = audio()
-  if (!ctx || !list || list.length === 0) return false
-  const source = ctx.createBufferSource()
-  source.buffer = list[Math.floor(Math.random() * list.length)]
-  source.playbackRate.value = 0.96 + Math.random() * 0.08
-  const amp = ctx.createGain()
-  amp.gain.value = gain
-  source.connect(amp)
-  amp.connect(ctx.destination)
-  source.start()
-  return true
+  const list = buffers[tool]
+  if (ctx && list && list.length > 0 && ctx.state === 'running') {
+    const source = ctx.createBufferSource()
+    source.buffer = list[Math.floor(Math.random() * list.length)]
+    source.playbackRate.value = 0.96 + Math.random() * 0.08
+    const amp = ctx.createGain()
+    amp.gain.value = gain
+    source.connect(amp)
+    amp.connect(ctx.destination)
+    source.start()
+    return true
+  }
+  const urls = clipUrls[tool]
+  if (urls && urls.length > 0) {
+    playElement(urls[Math.floor(Math.random() * urls.length)], gain)
+    return true
+  }
+  return false
 }
 
 export function playPlace(): void {
@@ -110,28 +159,30 @@ export function playPlace(): void {
 }
 
 export function playStrike(tool: ToolId, clean: boolean): void {
-  const gain = clean ? 0.92 : 0.58
-  if (playBuffer(buffers[tool], gain)) return
+  unlockAudio()
+  const gain = clean ? 1 : 0.7
+  if (playBuffer(tool, gain)) return
   if (tool === 'flaker') {
-    noise(0.05, clean ? 0.05 : 0.03, 1400)
-    tone(640, 0.05, 'triangle', 0.03)
+    noise(0.05, clean ? 0.08 : 0.05, 1400)
+    tone(640, 0.05, 'triangle', 0.05)
     return
   }
   if (tool === 'billet' || tool === 'bopper') {
-    noise(clean ? 0.1 : 0.07, clean ? 0.06 : 0.04, 280)
-    tone(tool === 'billet' ? 110 : 140, 0.12, 'sine', 0.05)
+    noise(clean ? 0.1 : 0.07, clean ? 0.1 : 0.06, 280)
+    tone(tool === 'billet' ? 110 : 140, 0.12, 'sine', 0.08)
     return
   }
-  noise(clean ? 0.12 : 0.08, clean ? 0.08 : 0.05, 900)
-  tone(clean ? 180 : 120, 0.1, 'sine', 0.04)
+  noise(clean ? 0.12 : 0.08, clean ? 0.12 : 0.08, 900)
+  tone(clean ? 180 : 120, 0.1, 'sine', 0.06)
 }
 
 export function playShatter(): void {
-  if (playBuffer(buffers.shatter, 0.95)) return
-  noise(0.28, 0.12, 200)
-  tone(90, 0.22, 'sawtooth', 0.03)
+  unlockAudio()
+  if (playBuffer('shatter', 1)) return
+  noise(0.28, 0.16, 200)
+  tone(90, 0.22, 'sawtooth', 0.05)
 }
 
 export function playMiss(): void {
-  tone(140, 0.09, 'square', 0.025)
+  tone(140, 0.09, 'square', 0.04)
 }

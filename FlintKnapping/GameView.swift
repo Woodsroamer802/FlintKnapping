@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import WebKit
 
@@ -7,6 +8,9 @@ struct GameView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(context.coordinator, forURLScheme: "flint")
         configuration.allowsInlineMediaPlayback = true

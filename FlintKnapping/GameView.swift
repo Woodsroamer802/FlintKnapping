@@ -8,8 +8,7 @@ struct GameView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        Self.activatePlaybackSession()
 
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(context.coordinator, forURLScheme: "flint")
@@ -34,4 +33,16 @@ struct GameView: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {}
+
+    private static func activatePlaybackSession() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playback, mode: .default)
+            if #available(iOS 27.0, *) {
+                session.activate { _, _ in }
+            } else {
+                try? session.setActive(true)
+            }
+        }
+    }
 }

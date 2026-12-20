@@ -21,11 +21,11 @@ Then run the app from Xcode again.
 
 ## Play
 
-1. At the quarry, choose a stone from the hide on the chalk beach. Quartzite is free. Flint costs 5 shells, Edwards chert 12, jasper 20, and obsidian 35. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
-2. Choose the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. Freestyle has no dashed outline.
-3. For a named point, choose a cobble or a spall. The spall is already closer to that outline. Spalls cost 10 shells for quartzite, 12 for flint, 15 for Edwards chert, 18 for jasper, and 25 for obsidian.
-4. Heat treat any stone except obsidian. Heat treating costs 8 shells for quartzite and flint, 10 for Edwards chert, and 12 for jasper. The stone works 30% more easily and looks shinier. Obsidian is not heat treated.
-5. Open the tool pouch and choose a hammerstone, antler bopper, copper bopper, or antler tine. A hammerstone opens the cobble. An antler tine finishes the edge by pressure. You can change tools at the bench.
+1. At the quarry, tap a stone on the hide. The game moves on as soon as you choose. Quartzite is free. Flint costs 5, Edwards chert 12, jasper 20, and obsidian 35. Each price is shown with a clamshell. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
+2. On the sheep skin, tap the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. Freestyle has no dashed outline.
+3. For a named point, tap a cobble or a spall. The spall is already closer to that outline. Spalls cost 10 for quartzite, 12 for flint, 15 for Edwards chert, 18 for jasper, and 25 for obsidian.
+4. Heat treat any stone except obsidian before you pick a tool. Heat treating costs 8 for quartzite and flint, 10 for Edwards chert, and 12 for jasper. The stone works 30% more easily and looks shinier. Obsidian is not heat treated.
+5. In the tool pouch, tap a hammerstone, antler bopper, copper bopper, or antler tine. Choosing the tool sits you down to knap. A hammerstone opens the cobble. An antler tine finishes the edge by pressure. You can change tools at the bench.
 6. The first time you sit down, a short tutorial can be skipped. After that it stays out of the way.
 7. Tap the edge of the stone to place a circle with a dot in its center. An arrow swings along the outside of the circle, coming in from outside the stone. Where the arrow points when you tap the circle a second time is the direction the flake will travel.
 8. After that second tap, a red ball slides up and down the arrow. Tap when the ball covers the center spot. That sets accuracy.
@@ -37,7 +37,7 @@ A clean strike needs the ball near the center and the square in the green. The a
 
 Each strike plays a sound cut from a real knapping recording. On iPhone the sounds play even when the Ring/Silent switch is on. Turn the volume up if the strikes are quiet. After pulling this change, run the app from Xcode again so the bundled game includes the sound files. The hammerstone is a glassy clack. The antler bopper and copper bopper are a duller clack and thud. The antler tine is a short hollow click. The recording is Video S1 from Uomini and Meyer, PLOS ONE, 2013, DOI 10.1371/journal.pone.0072693, used under Creative Commons Attribution 3.0. The clips were trimmed and filtered for each tool.
 
-When the piece is far enough along, use the check mark to set the point down and grade it. Sell a finished point for shells. At a grade of 90, a freestyle point sells for 12 shells, Mousterian 18, Levallois 22, Stillbay 30, Aterian 36, Clovis 42, Dalton 50, Folsom 58, Fishtail 68, Cahokia 75, and Solutrean 85. The grade moves that price by up to 7% either way. A broken piece cannot be sold. The purse is kept on this device.
+When the piece is far enough along, use the check mark to set the point down and grade it. Sell a finished point for shells. At a grade of 90, a freestyle point sells for 12, Mousterian 18, Levallois 22, Stillbay 30, Aterian 36, Clovis 42, Dalton 50, Folsom 58, Fishtail 68, Cahokia 75, and Solutrean 85. The grade moves that price by up to 7% either way. A broken piece cannot be sold. The purse is kept on this device. If you close the app during a game, the piece is saved and comes back when you open it again. Leaving the bench on purpose starts a new stone.
 
 ## iPhone
 

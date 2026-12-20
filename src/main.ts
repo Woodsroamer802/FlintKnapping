@@ -13,6 +13,7 @@ import {
 import {
   STONE_PRICES,
   heatTreat,
+  clamshellIcon,
   loadShells,
   priceLabel,
   saleValue,
@@ -20,6 +21,7 @@ import {
 } from './market.ts'
 import { POINTS, pointPreviewPath, type PointId } from './points.ts'
 import {
+  SAMPLE_COUNT,
   angleAt,
   angleDelta,
   applyStrike,
@@ -46,6 +48,7 @@ type Screen = 'stone' | 'point' | 'blank' | 'tool' | 'play' | 'result'
 type BlankId = 'cobble' | 'spall'
 
 const TUTORIAL_KEY = 'flintknapping-tutorial-seen'
+const SAVE_KEY = 'flintknapping-progress'
 type Phase = 'place' | 'accuracy' | 'power' | 'length' | 'resolve'
 
 type Particle = {
@@ -117,7 +120,7 @@ function stone(): StoneDef {
 }
 
 function purse(): string {
-  return `<p class="purse">${state.shells} ${state.shells === 1 ? 'shell' : 'shells'}</p>`
+  return `<p class="purse" aria-label="${state.shells} shells"><span>${state.shells}</span>${clamshellIcon()}</p>`
 }
 
 function priceStone(): number {
@@ -182,6 +185,7 @@ function render(): void {
   bind()
   document.body.dataset.screen = state.screen
   if (state.screen === 'play' || state.screen === 'result') mountCanvas()
+  saveProgress()
 }
 
 function tutorialSeen(): boolean {
@@ -197,6 +201,89 @@ function markTutorialSeen(): void {
     localStorage.setItem(TUTORIAL_KEY, '1')
   } catch {
     // The tutorial can still be dismissed for this sitting.
+  }
+}
+
+function clearProgress(): void {
+  try {
+    localStorage.removeItem(SAVE_KEY)
+  } catch {
+    // A blocked store just means the next launch starts over.
+  }
+}
+
+function saveProgress(): void {
+  if (state.screen === 'stone' || (!state.piece && state.screen !== 'point' && state.screen !== 'blank' && state.screen !== 'tool')) {
+    if (state.screen === 'stone') clearProgress()
+    return
+  }
+  const phase = state.screen === 'play' && state.phase !== 'place' ? 'place' : state.phase
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        screen: state.piece?.broken ? 'result' : state.screen,
+        stoneId: state.stoneId,
+        pointId: state.pointId,
+        blank: state.blank,
+        heated: state.heated,
+        toolId: state.toolId,
+        shells: state.shells,
+        sold: state.sold,
+        paid: state.paid,
+        piece: state.piece,
+        startMass: state.startMass,
+        seed: state.seed,
+        phase,
+        grade: state.grade,
+        tutorial: state.tutorial,
+        resumePlay: state.resumePlay,
+      }),
+    )
+  } catch {
+    // Progress stays in memory if storage is blocked.
+  }
+}
+
+function restoreProgress(): void {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY)
+    if (!raw) return
+    const saved = JSON.parse(raw) as Record<string, unknown>
+    const screen = saved.screen
+    if (screen !== 'point' && screen !== 'blank' && screen !== 'tool' && screen !== 'play' && screen !== 'result') return
+    const stoneId = saved.stoneId
+    if (stoneId !== 'obsidian' && stoneId !== 'flint' && stoneId !== 'chert' && stoneId !== 'jasper' && stoneId !== 'quartzite') return
+    const pointId = saved.pointId
+    const knownPoint = pointId === 'freestyle' || POINTS.some((item) => item.id === pointId)
+    if (screen !== 'point' && !knownPoint) return
+    const toolId = saved.toolId
+    const knownTool = toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper' || toolId === 'flaker'
+    const piece = saved.piece as StonePiece | null
+    if ((screen === 'play' || screen === 'result') && (!piece || !knownTool || piece.radii?.length !== SAMPLE_COUNT)) return
+
+    state.screen = screen
+    state.stoneId = stoneId
+    state.pointId = knownPoint ? (pointId as PointId | 'freestyle') : null
+    state.blank = saved.blank === 'spall' ? 'spall' : 'cobble'
+    state.heated = saved.heated === true
+    state.toolId = knownTool ? toolId : null
+    state.shells = typeof saved.shells === 'number' ? Math.max(0, Math.floor(saved.shells)) : loadShells()
+    state.sold = saved.sold === true
+    state.paid = typeof saved.paid === 'number' ? saved.paid : 0
+    state.piece = piece && piece.radii?.length === SAMPLE_COUNT ? piece : null
+    state.startMass = typeof saved.startMass === 'number' ? saved.startMass : 1
+    state.seed = typeof saved.seed === 'number' ? saved.seed : 1
+    state.phase = 'place'
+    state.spot = null
+    state.grade = (saved.grade as typeof state.grade) ?? null
+    state.tutorial = saved.tutorial === true && screen === 'play'
+    state.resumePlay = saved.resumePlay === true && screen === 'tool'
+    if (state.pointId === 'freestyle') setFreestyle(true)
+    else if (state.pointId) setActivePoint(state.pointId)
+    if (state.piece?.broken) state.screen = 'result'
+  } catch {
+    clearProgress()
   }
 }
 
@@ -236,14 +323,6 @@ function quarryScene(): string {
       <div class="q-sky"></div>
       <div class="q-cliff">
         <div class="q-grass"></div>
-        <i class="q-seam" style="top:28%"></i>
-        <i class="q-seam" style="top:42%"></i>
-        <i class="q-seam" style="top:56%"></i>
-        <i class="q-seam" style="top:70%"></i>
-        <i class="q-crack" style="left:18%"></i>
-        <i class="q-crack" style="left:41%"></i>
-        <i class="q-crack" style="left:67%"></i>
-        <i class="q-crack" style="left:86%"></i>
         <i class="q-flint" style="left:22%;top:36%"></i>
         <i class="q-flint" style="left:58%;top:48%"></i>
         <i class="q-flint" style="left:78%;top:34%"></i>
@@ -404,10 +483,21 @@ function stoneView(): string {
         ${hideSkin()}
         <div class="choice-grid">${cards}</div>
       </div>
-      <div class="footer-actions">
-        <button class="primary" data-action="to-point" type="button" ${state.stoneId ? '' : 'disabled'}>Choose a point</button>
-      </div>
     </main>
+  `
+}
+
+function sheepSkin(): string {
+  return `
+    <svg class="sheep-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M8 10 C16 3 28 7 40 4 C54 1 66 6 78 4 C90 2 97 9 98 20 C100 36 96 52 99 68 C100 82 93 95 79 97 C63 100 46 96 30 98 C14 100 4 91 3 76 C1 58 5 42 3 26 C2 16 4 13 8 10 Z" fill="#f7f1e6"/>
+      <path d="M11 13 C20 7 32 10 44 7 C57 4 68 9 80 7 C90 5 95 12 96 22 C97 37 94 52 96 66 C97 79 91 91 78 94 C63 96 47 93 32 95 C17 97 8 88 7 75 C5 58 8 43 6 28 C5 18 7 16 11 13 Z" fill="#efe4d2"/>
+      <path d="M14 18 C28 10 46 20 64 14 C78 10 90 18 94 28" fill="none" stroke="#d9c7ad" stroke-width="1.6"/>
+      <path d="M12 34 C28 26 48 36 66 30 C80 26 92 34 96 44" fill="none" stroke="#e0d0b8" stroke-width="1.5"/>
+      <path d="M10 52 C28 44 50 54 70 48 C84 44 94 52 96 62" fill="none" stroke="#d9c7ad" stroke-width="1.6"/>
+      <path d="M12 70 C30 64 52 74 72 68 C86 64 94 72 96 80" fill="none" stroke="#e0d0b8" stroke-width="1.5"/>
+      <path d="M16 86 C34 80 54 88 74 82 C86 78 92 84 94 90" fill="none" stroke="#d9c7ad" stroke-width="1.4"/>
+    </svg>
   `
 }
 
@@ -440,16 +530,16 @@ function pointView(): string {
   ).join('')
 
   return `
-    <main class="shell">
+    <main class="shell point-shell">
       <header class="topbar">
         <button class="ghost" data-action="stone" type="button">Back</button>
         ${purse()}
       </header>
       <h1>Choose the point</h1>
-      <p class="lede">Pick a named point, or freestyle and shape the stone without a pattern.</p>
-      <div class="choice-grid">${freestyleCard}${cards}</div>
-      <div class="footer-actions">
-        <button class="primary" data-action="to-blank" type="button" ${state.pointId ? '' : 'disabled'}>${state.pointId === 'freestyle' ? 'Tool pouch' : 'Choose a blank'}</button>
+      <p class="lede">The points are laid out on a sheep skin. Pick one, or freestyle and shape the stone without a pattern.</p>
+      <div class="sheep">
+        ${sheepSkin()}
+        <div class="choice-grid">${freestyleCard}${cards}</div>
       </div>
     </main>
   `
@@ -469,23 +559,20 @@ function blankView(): string {
       <h1>Choose the blank</h1>
       <p class="lede">A cobble comes with the stone. A spall is already closer to the point, and it costs shells.</p>
       <div class="choice-grid">
-        <button class="choice blank-choice ${state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button">
+        <button class="choice blank-choice" data-blank="cobble" type="button">
           <span class="choice-copy">
             <span class="choice-kicker">Included</span>
             <strong>Cobble</strong>
             <span>A round piece. You take off all of the extra stone yourself.</span>
           </span>
         </button>
-        <button class="choice blank-choice ${state.blank === 'spall' ? 'selected' : ''}" data-blank="spall" type="button" ${canSpall ? '' : 'disabled'}>
+        <button class="choice blank-choice" data-blank="spall" type="button" ${canSpall ? '' : 'disabled'}>
           <span class="choice-copy">
             <span class="choice-kicker">${priceLabel(spallCost)}</span>
             <strong>Spall</strong>
             <span>Struck closer to the outline, and already thinner than a cobble.</span>
           </span>
         </button>
-      </div>
-      <div class="footer-actions">
-        <button class="primary" data-action="to-tool" type="button">Tool pouch</button>
       </div>
     </main>
   `
@@ -506,7 +593,6 @@ function toolView(): string {
   ).join('')
 
   const backAction = state.resumePlay ? 'resume' : state.pointId === 'freestyle' ? 'point' : 'blank'
-  const beginLabel = state.resumePlay ? 'Back to the bench' : 'Sit down to knap'
   const heat = state.stoneId ? STONE_PRICES[state.stoneId].heat : null
   const heatCost = heat ?? 0
   const reserved = (priceStone()) + (state.blank === 'spall' && state.stoneId ? STONE_PRICES[state.stoneId].spall : 0)
@@ -515,8 +601,6 @@ function toolView(): string {
     heat === null
       ? 'Obsidian is not heat treated.'
       : `Heat treating costs ${priceLabel(heatCost)}. The stone works 30% more easily and takes a brighter shine.`
-  const ready = Boolean(state.toolId) && (state.resumePlay || state.shells >= tripCost())
-
   return `
     <main class="shell pouch-shell">
       <div class="pouch">
@@ -553,9 +637,6 @@ function toolView(): string {
             </button>`
       }
       <div class="choice-grid">${cards}</div>
-      </div>
-      <div class="footer-actions">
-        <button class="primary" data-action="begin" type="button" ${ready ? '' : 'disabled'}>${beginLabel}</button>
       </div>
     </main>
   `
@@ -631,12 +712,16 @@ function bind(): void {
       state.stoneId = button.dataset.stone as StoneId
       state.blank = 'cobble'
       state.heated = false
+      state.pointId = null
+      state.toolId = null
+      state.screen = 'point'
       render()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-blank]').forEach((button) => {
     button.addEventListener('click', () => {
       state.blank = button.dataset.blank as BlankId
+      state.screen = 'tool'
       render()
     })
   })
@@ -650,13 +735,27 @@ function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-point]').forEach((button) => {
     button.addEventListener('click', () => {
       state.pointId = button.dataset.point as PointId | 'freestyle'
+      if (state.pointId === 'freestyle') {
+        state.blank = 'cobble'
+        state.screen = 'tool'
+      } else {
+        state.screen = 'blank'
+      }
       render()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
     button.addEventListener('click', () => {
       state.toolId = button.dataset.tool as ToolId
-      render()
+      if (state.resumePlay && state.piece) {
+        state.screen = 'play'
+        state.phase = 'place'
+        state.spot = null
+        state.resumePlay = false
+        render()
+        return
+      }
+      beginPiece()
     })
   })
 }
@@ -664,14 +763,12 @@ function bind(): void {
 function onAction(action: string): void {
   unlockAudio()
   if (action === 'start' || action === 'stone') {
+    clearProgress()
     state.resumePlay = false
     state.screen = 'stone'
     state.piece = null
-    render()
-    return
-  }
-  if (action === 'to-point' && state.stoneId) {
-    state.screen = 'point'
+    state.pointId = null
+    state.toolId = null
     render()
     return
   }
@@ -680,23 +777,8 @@ function onAction(action: string): void {
     render()
     return
   }
-  if (action === 'to-blank' && state.stoneId && state.pointId) {
-    if (state.pointId === 'freestyle') {
-      state.blank = 'cobble'
-      state.screen = 'tool'
-    } else {
-      state.screen = 'blank'
-    }
-    render()
-    return
-  }
   if (action === 'blank' && state.pointId && state.pointId !== 'freestyle') {
     state.screen = 'blank'
-    render()
-    return
-  }
-  if (action === 'to-tool' && state.stoneId && state.pointId) {
-    state.screen = 'tool'
     render()
     return
   }
@@ -712,18 +794,6 @@ function onAction(action: string): void {
     state.sold = true
     saveShells(state.shells)
     render()
-    return
-  }
-  if (action === 'begin' && state.stoneId && state.pointId && state.toolId) {
-    if (state.resumePlay && state.piece) {
-      state.screen = 'play'
-      state.phase = 'place'
-      state.spot = null
-      state.resumePlay = false
-      render()
-      return
-    }
-    beginPiece()
     return
   }
   if (action === 'dismiss-coach') {
@@ -743,16 +813,22 @@ function onAction(action: string): void {
     return
   }
   if (action === 'leave') {
+    clearProgress()
     state.screen = 'stone'
     state.piece = null
+    state.pointId = null
+    state.toolId = null
     state.resumePlay = false
     render()
     return
   }
   if (action === 'again') {
+    clearProgress()
     state.screen = 'stone'
     state.piece = null
     state.grade = null
+    state.pointId = null
+    state.toolId = null
     state.resumePlay = false
     render()
   }
@@ -934,6 +1010,7 @@ function settleStrike(): void {
   if (result.kind === 'shatter') playShatter()
   else playStrike(tool().id, result.kind === 'clean')
   updatePlayChrome()
+  saveProgress()
 
   window.setTimeout(() => {
     if (!state.piece || state.screen !== 'play') return
@@ -949,6 +1026,7 @@ function settleStrike(): void {
     state.phase = 'place'
     state.spot = null
     updatePlayChrome()
+    saveProgress()
   }, 900)
 }
 
@@ -1619,4 +1697,10 @@ if (import.meta.env.PROD && location.protocol.startsWith('http') && 'serviceWork
   })
 }
 
+window.addEventListener('pagehide', () => saveProgress())
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveProgress()
+})
+
+restoreProgress()
 render()

@@ -49,9 +49,18 @@ export function saveShells(shells: number): void {
   }
 }
 
+export function clamshellIcon(): string {
+  return `<svg class="clamshell" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21C5.4 21 2.2 15.6 2.8 9.8 3.4 5.2 7.4 2.2 12 1.8c4.6.4 8.6 3.4 9.2 8 .6 5.8-2.6 11.2-9.2 11.2Z" fill="#f6ead6" stroke="#b08958" stroke-width="1.3"/>
+    <path d="M12 19.4V4.6M12 19.4 5.6 7.2M12 19.4l6.4-12.2M12 19.4 3.6 12.4M12 19.4l8.4-7" fill="none" stroke="#d2b48a" stroke-width="0.9"/>
+    <circle cx="12" cy="16.4" r="2.05" fill="#2c1c12"/>
+    <circle cx="12" cy="16.4" r="0.7" fill="#f8f1e4"/>
+  </svg>`
+}
+
 export function priceLabel(shells: number): string {
   if (shells === 0) return 'Free'
-  return shells === 1 ? '1 shell' : `${shells} shells`
+  return `<span class="price"><span>${shells}</span>${clamshellIcon()}</span>`
 }
 
 export function saleValue(pointId: PointId | 'freestyle', score: number): number {

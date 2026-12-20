@@ -92,6 +92,7 @@ const state = {
   tutorial: false,
   resumePlay: false,
   pointInfo: false,
+  stoneInfo: false,
   toolInfo: false,
   blankPicked: false,
   heatPicked: false,
@@ -459,37 +460,46 @@ function toolPicture(id: ToolId): string {
   </svg>`
 }
 
+function stonePopup(): string {
+  if (!state.stoneInfo || !state.stoneId) return ''
+  const item = stoneById(state.stoneId)
+  const price = STONE_PRICES[item.id]
+  const affordable = state.shells >= price.stone
+  return `
+    <div class="point-pop stone-pop" role="dialog" aria-modal="true" aria-labelledby="stone-pop-title">
+      ${stoneRock(item.id)}
+      <p class="choice-kicker">${item.origin} · ${priceLabel(price.stone)}</p>
+      <h2 id="stone-pop-title">${item.name}</h2>
+      <p>${item.blurb}</p>
+      <div class="point-pop-actions">
+        <button class="arrow-btn" data-action="close-stone" type="button" aria-label="Close">${leftArrowhead()}</button>
+        <button class="arrow-btn" data-action="use-stone" type="button" aria-label="Use ${item.name}" ${affordable ? '' : 'disabled'}>${rightArrowhead()}</button>
+      </div>
+    </div>
+  `
+}
+
 function stoneView(): string {
-  const cards = STONES.map((item) => {
-    const price = STONE_PRICES[item.id]
-    const affordable = state.shells >= price.stone
-    return `
-        <button class="choice stone-choice ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button" ${affordable ? '' : 'disabled'}>
+  const rocks = STONES.map(
+    (item) => `
+      <button class="stone-example ${state.stoneId === item.id ? 'selected' : ''}" data-stone="${item.id}" type="button" aria-label="${item.name}">
         ${stoneRock(item.id)}
-        <span class="choice-copy">
-          <span class="choice-kicker">${item.origin} · ${priceLabel(price.stone)}</span>
-          <strong>${item.name}</strong>
-          <span>${item.blurb}</span>
-        </span>
       </button>
-    `
-  }).join('')
+    `,
+  ).join('')
 
   return `
     <main class="shell quarry-shell">
       ${quarryScene()}
       <header class="topbar">
-        <p class="eyebrow">The Quarry</p>
+        <span></span>
         ${purse()}
       </header>
-      <div class="quarry-head">
-        <h1>The Quarry</h1>
-        <p class="lede">Chalk-beach rocks, laid out on a hide. Quartzite is free.</p>
-      </div>
       <div class="hide">
         ${hideSkin()}
-        <div class="choice-grid">${cards}</div>
+        <div class="stone-grid">${rocks}</div>
       </div>
+      ${stonePopup()}
     </main>
   `
 }
@@ -834,15 +844,7 @@ function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-stone]').forEach((button) => {
     button.addEventListener('click', () => {
       state.stoneId = button.dataset.stone as StoneId
-      state.blank = 'cobble'
-      state.heated = false
-      state.pointId = null
-      state.toolId = null
-      state.pointInfo = false
-      state.blankPicked = false
-      state.heatPicked = false
-      state.toolInfo = false
-      state.screen = 'blank'
+      state.stoneInfo = true
       render()
     })
   })
@@ -897,6 +899,26 @@ function onAction(action: string): void {
     state.piece = null
     state.pointId = null
     state.toolId = null
+    state.stoneInfo = false
+    render()
+    return
+  }
+  if (action === 'close-stone') {
+    state.stoneInfo = false
+    render()
+    return
+  }
+  if (action === 'use-stone' && state.stoneId && state.shells >= STONE_PRICES[state.stoneId].stone) {
+    state.stoneInfo = false
+    state.blank = 'cobble'
+    state.heated = false
+    state.pointId = null
+    state.toolId = null
+    state.pointInfo = false
+    state.blankPicked = false
+    state.heatPicked = false
+    state.toolInfo = false
+    state.screen = 'blank'
     render()
     return
   }

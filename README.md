@@ -21,7 +21,7 @@ Then run the app from Xcode again.
 
 ## Play
 
-1. At the quarry, tap a stone on the hide. Quartzite is free. Flint costs 5, Edwards chert 12, jasper 20, and obsidian 35. Each price is shown with a clamshell. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
+1. At the quarry, tap a stone on the hide. The stone's info pops up, including its price with a clamshell. The left arrowhead closes it, and the right arrowhead uses that stone. Quartzite is free. Flint costs 5, Edwards chert 12, jasper 20, and obsidian 35. Obsidian flakes easily and breaks easily. Quartzite is stubborn.
 2. In the woodland, tap the campfire to heat treat the stone, then tap the cobble or the spall. Spalls cost 10 for quartzite, 12 for flint, 15 for Edwards chert, 18 for jasper, and 25 for obsidian. Heat treating costs 8 for quartzite and flint, 10 for Edwards chert, and 12 for jasper. Obsidian is not heat treated. A spall is used when you make a named point. Leave the fire unlit to keep the stone raw.
 3. On the sheep skin, tap a point example: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. The point's info pops up. The left arrowhead closes it, and the right arrowhead uses that point. Freestyle has no dashed outline.
 4. Look into the tool pouch and tap a hammerstone, antler bopper, copper bopper, or antler tine. The tool's info pops up. The right arrowhead uses that tool and sits you down to knap. A hammerstone opens the cobble. An antler tine finishes the edge by pressure. At the bench, the leather pouch opens the tools again.

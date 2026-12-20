@@ -18,6 +18,7 @@ import {
   priceLabel,
   saleValue,
   saveShells,
+  type Difficulty,
 } from './market.ts'
 import { POINTS, pointPreviewPath, type PointId } from './points.ts'
 import {
@@ -26,6 +27,7 @@ import {
   angleDelta,
   applyStrike,
   barBands,
+  hitZoneScale,
   clamp,
   createPiece,
   createSpall,
@@ -44,7 +46,7 @@ import {
   type StrikeSpot,
 } from './stone.ts'
 
-type Screen = 'stone' | 'point' | 'blank' | 'tool' | 'play' | 'result'
+type Screen = 'stone' | 'point' | 'blank' | 'tool' | 'diff' | 'play' | 'result'
 type BlankId = 'cobble' | 'spall'
 
 const TUTORIAL_KEY = 'flintknapping-tutorial-seen'
@@ -73,6 +75,7 @@ const state = {
   pointId: null as PointId | 'freestyle' | null,
   blank: 'cobble' as BlankId,
   heated: false,
+  difficulty: 'easy' as Difficulty,
   toolId: null as ToolId | null,
   shells: loadShells(),
   sold: false,
@@ -152,8 +155,12 @@ function progress(): number {
   return progressOf(state.piece, state.startMass)
 }
 
+function pace(): number {
+  return state.difficulty === 'moderate' ? 1.15 : 1
+}
+
 function dotSpeed(): number {
-  const speed = (150 + progress() * 340) * 0.8
+  const speed = (150 + progress() * 340) * 0.8 * pace()
   return state.toolId === 'flaker' ? speed * 0.7 : speed
 }
 
@@ -162,8 +169,13 @@ function finishReady(): boolean {
 }
 
 function arrowSpeed(): number {
-  const speed = (1.15 + progress() * 1.7) * 0.8
+  const speed = (1.15 + progress() * 1.7) * 0.8 * pace()
   return state.toolId === 'flaker' ? speed * 0.7 : speed
+}
+
+function aimTargetR(): number {
+  if (!state.spot || !state.piece) return motion.targetR
+  return motion.targetR * hitZoneScale(state.piece, state.spot.angle)
 }
 
 function pressureFlaking(): boolean {
@@ -179,6 +191,7 @@ function render(): void {
   else if (state.screen === 'point') app.innerHTML = pointView()
   else if (state.screen === 'blank') app.innerHTML = blankView()
   else if (state.screen === 'tool') app.innerHTML = toolView()
+  else if (state.screen === 'diff') app.innerHTML = difficultyView()
   else if (state.screen === 'result') app.innerHTML = resultView()
   else app.innerHTML = playView()
 
@@ -214,7 +227,7 @@ function clearProgress(): void {
 }
 
 function saveProgress(): void {
-  if (state.screen === 'stone' || (!state.piece && state.screen !== 'point' && state.screen !== 'blank' && state.screen !== 'tool')) {
+  if (state.screen === 'stone' || (!state.piece && state.screen !== 'point' && state.screen !== 'blank' && state.screen !== 'tool' && state.screen !== 'diff')) {
     if (state.screen === 'stone') clearProgress()
     return
   }
@@ -228,6 +241,7 @@ function saveProgress(): void {
         pointId: state.pointId,
         blank: state.blank,
         heated: state.heated,
+        difficulty: state.difficulty,
         toolId: state.toolId,
         shells: state.shells,
         sold: state.sold,
@@ -256,7 +270,7 @@ function restoreProgress(): void {
     if (!raw) return
     const saved = JSON.parse(raw) as Record<string, unknown>
     const screen = saved.screen
-    if (screen !== 'point' && screen !== 'blank' && screen !== 'tool' && screen !== 'play' && screen !== 'result') return
+    if (screen !== 'point' && screen !== 'blank' && screen !== 'tool' && screen !== 'diff' && screen !== 'play' && screen !== 'result') return
     const stoneId = saved.stoneId
     if (stoneId !== 'obsidian' && stoneId !== 'flint' && stoneId !== 'chert' && stoneId !== 'jasper' && stoneId !== 'quartzite') return
     const pointId = saved.pointId
@@ -264,6 +278,7 @@ function restoreProgress(): void {
     if (screen !== 'point' && screen !== 'blank' && !knownPoint) return
     const toolId = saved.toolId
     const knownTool = toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper' || toolId === 'flaker'
+    if (screen === 'diff' && !knownTool) return
     const piece = saved.piece as StonePiece | null
     if ((screen === 'play' || screen === 'result') && (!piece || !knownTool || piece.radii?.length !== SAMPLE_COUNT)) return
 
@@ -272,6 +287,7 @@ function restoreProgress(): void {
     state.pointId = knownPoint ? (pointId as PointId | 'freestyle') : null
     state.blank = saved.blank === 'spall' ? 'spall' : 'cobble'
     state.heated = saved.heated === true
+    state.difficulty = saved.difficulty === 'moderate' || saved.difficulty === 'expert' ? saved.difficulty : 'easy'
     state.toolId = knownTool ? toolId : null
     state.shells = typeof saved.shells === 'number' ? Math.max(0, Math.floor(saved.shells)) : loadShells()
     state.sold = saved.sold === true
@@ -723,6 +739,37 @@ function toolPopup(): string {
   `
 }
 
+function difficultyView(): string {
+  const tiers: Array<[Difficulty, string, string]> = [
+    ['easy', 'Easy', 'The bench as it is now.'],
+    ['moderate', 'Moderate', 'Faster timing. Smaller green, larger red.'],
+    ['expert', 'Expert', 'No center dot. Tapered bar, no marked aim.'],
+  ]
+  return `
+    <main class="shell diff-shell">
+      <header class="topbar">
+        <button class="arrow-btn" data-action="tool-back" type="button" aria-label="Back">${leftArrowhead()}</button>
+        ${purse()}
+      </header>
+      <div class="diff-hide">
+        <div class="choice-grid diff-grid">
+          ${tiers
+            .map(
+              ([id, name, blurb]) => `
+            <button class="choice diff-choice" data-diff="${id}" type="button">
+              <span class="choice-copy">
+                <strong>${name}</strong>
+                <span>${blurb}</span>
+              </span>
+            </button>`,
+            )
+            .join('')}
+        </div>
+      </div>
+    </main>
+  `
+}
+
 function toolView(): string {
   const examples = TOOLS.map(
     (item) => `
@@ -799,7 +846,11 @@ function playView(): string {
 function tutorialView(): string {
   return `
     <div class="coach tutorial">
-      <p>Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The antler tine adds a second bar for flake length.</p>
+      <p>${
+        state.difficulty === 'expert'
+          ? 'Tap the edge to set the circle. The arrow sets the flake direction. Tap again to start. The center mark is gone, so judge when the ball is in the middle. The bar is tapered, weak on the left and strong on the right, with no marked place to aim.'
+          : 'Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The antler tine adds a second bar for flake length.'
+      }</p>
       <div class="tutorial-actions">
         <button class="secondary" data-action="dismiss-coach" type="button">Skip</button>
         <button class="primary" data-action="dismiss-coach" type="button">Start</button>
@@ -828,7 +879,7 @@ function resultView(): string {
             ? ''
             : state.sold
               ? `<button class="secondary" type="button" disabled>Sold</button>`
-              : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(saleValue(state.pointId ?? 'freestyle', grade.score))}</button>`
+              : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(saleValue(state.pointId ?? 'freestyle', grade.score, state.difficulty))}</button>`
         }
         <button class="${broken || state.sold || !grade ? 'primary' : 'secondary'}" data-action="again" type="button">Knap another stone</button>
         <button class="secondary" data-action="stone" type="button">Back to the quarry</button>
@@ -868,6 +919,14 @@ function bind(): void {
       state.pointId = button.dataset.point as PointId | 'freestyle'
       state.pointInfo = true
       render()
+    })
+  })
+  app.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const next = button.dataset.diff
+      if (next !== 'easy' && next !== 'moderate' && next !== 'expert') return
+      state.difficulty = next
+      beginPiece()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
@@ -947,6 +1006,11 @@ function onAction(action: string): void {
     render()
     return
   }
+  if (action === 'tool-back') {
+    state.screen = 'tool'
+    render()
+    return
+  }
   if (action === 'close-tool') {
     state.toolInfo = false
     render()
@@ -962,7 +1026,8 @@ function onAction(action: string): void {
       render()
       return
     }
-    beginPiece()
+    state.screen = 'diff'
+    render()
     return
   }
   if (action === 'resume' && state.piece) {
@@ -973,7 +1038,7 @@ function onAction(action: string): void {
     return
   }
   if (action === 'sell' && state.piece && state.grade && !state.piece.broken && !state.sold && state.pointId) {
-    state.shells += saleValue(state.pointId, state.grade.score)
+    state.shells += saleValue(state.pointId, state.grade.score, state.difficulty)
     state.sold = true
     saveShells(state.shells)
     render()
@@ -1140,7 +1205,7 @@ function resolveTap(): void {
   if (performance.now() < state.lockUntil) return
   if (state.phase === 'accuracy') {
     const dist = Math.abs(motion.ball)
-    const cover = motion.dotR + motion.targetR + 4
+    const cover = motion.dotR + aimTargetR() + 4
     const accuracy = clamp(1 - Math.max(0, dist - cover) / (motion.aimR * 0.92), 0, 1)
     state.accuracy = accuracy
     if (accuracy < 0.28) playMiss()
@@ -1185,6 +1250,8 @@ function settleStrike(): void {
     state.power,
     state.travel,
     pressureFlaking() ? state.length : undefined,
+    state.difficulty,
+    progress(),
   )
   state.result = result
   state.phase = 'resolve'
@@ -1277,7 +1344,7 @@ function update(dt: number): void {
   }
 
   if (state.screen === 'play' && (state.phase === 'power' || state.phase === 'length')) {
-    motion.slider += motion.sliderDir * (state.phase === 'length' ? 0.58 : 0.72) * dt
+    motion.slider += motion.sliderDir * (state.phase === 'length' ? 0.58 : 0.72) * pace() * dt
     if (motion.slider >= 1) {
       motion.slider = 1
       motion.sliderDir = -1
@@ -1738,13 +1805,15 @@ function drawAim(c: CanvasRenderingContext2D): void {
   c.arc(x, y, motion.aimR, 0, Math.PI * 2)
   c.stroke()
 
-  c.fillStyle = '#f4e8d2'
-  c.beginPath()
-  c.arc(x, y, motion.targetR, 0, Math.PI * 2)
-  c.fill()
-  c.strokeStyle = '#2a2118'
-  c.lineWidth = 1.5
-  c.stroke()
+  if (state.difficulty !== 'expert') {
+    c.fillStyle = '#f4e8d2'
+    c.beginPath()
+    c.arc(x, y, aimTargetR(), 0, Math.PI * 2)
+    c.fill()
+    c.strokeStyle = '#2a2118'
+    c.lineWidth = 1.5
+    c.stroke()
+  }
 
   const aimAngle = state.phase === 'accuracy' ? state.travel - Math.PI : motion.arrow
   const tailX = x + Math.cos(aimAngle) * (motion.aimR + 18)
@@ -1785,7 +1854,7 @@ function drawAim(c: CanvasRenderingContext2D): void {
   if (state.phase === 'accuracy') {
     const ballX = x + Math.cos(aimAngle) * motion.ball
     const ballY = y + Math.sin(aimAngle) * motion.ball
-    const overlapping = Math.abs(motion.ball) <= motion.dotR + motion.targetR
+    const overlapping = state.difficulty !== 'expert' && Math.abs(motion.ball) <= motion.dotR + aimTargetR()
     c.fillStyle = overlapping ? '#ffd0c8' : '#e23b32'
     c.beginPath()
     c.arc(ballX, ballY, motion.dotR, 0, Math.PI * 2)
@@ -1823,7 +1892,15 @@ function paintPower(): void {
   const slider = document.querySelector<HTMLElement>('#power-slider')
   if (!bar || !zone || !slider) return
   const stepped = state.spot ? stepNear(piece(), state.spot.angle) : false
-  const bands = barBands(stepped)
+  const zoneScale = state.spot && state.piece ? hitZoneScale(state.piece, state.spot.angle) : 1
+  bar.classList.toggle('tapered', state.difficulty === 'expert')
+  if (state.difficulty === 'expert') {
+    bar.style.background = 'linear-gradient(90deg, #8d7358, #d7c2a0)'
+    zone.style.opacity = '0'
+    slider.style.left = `${motion.slider * 100}%`
+    return
+  }
+  const bands = barBands(stepped, state.difficulty, zoneScale)
   const pct = (value: number) => `${(value * 100).toFixed(2)}%`
   bar.style.background = `linear-gradient(90deg,
     #c4332a 0%,

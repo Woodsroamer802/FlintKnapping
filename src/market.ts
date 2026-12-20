@@ -63,9 +63,12 @@ export function priceLabel(shells: number): string {
   return `<span class="price"><span>${shells}</span>${clamshellIcon()}</span>`
 }
 
-export function saleValue(pointId: PointId | 'freestyle', score: number): number {
+export type Difficulty = 'easy' | 'moderate' | 'expert'
+
+export function saleValue(pointId: PointId | 'freestyle', score: number, difficulty: Difficulty = 'easy'): number {
   const base = POINT_VALUES[pointId]
-  const swing = Math.max(-1, Math.min(1, (score - 90) / 10)) * 0.07
+  const band = difficulty === 'expert' ? 0.2 : difficulty === 'moderate' ? 0.1 : 0.07
+  const swing = Math.max(-1, Math.min(1, (score - 90) / 10)) * band
   return Math.max(1, Math.round(base * (1 + swing)))
 }
 

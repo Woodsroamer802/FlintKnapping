@@ -33,6 +33,8 @@ Then run the app from Xcode again.
 
 A clean strike needs the ball near the center and the square in the green. Pressure flaking also needs the length square in the green.
 
+Each strike plays a sound cut from a real knapping recording. The hammerstone is a glassy clack. The antler billet and copper bopper are a duller clack and thud. The pressure flaker is a short hollow click. The recording is Video S1 from Uomini and Meyer, PLOS ONE, 2013, DOI 10.1371/journal.pone.0072693, used under Creative Commons Attribution 3.0. The clips were trimmed and filtered for each tool.
+
 When the piece is far enough along, use the check mark to set the point down and grade it.
 
 ## iPhone

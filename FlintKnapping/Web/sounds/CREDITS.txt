@@ -1,0 +1,7 @@
+Strike sounds are trimmed from a real knapping recording.
+
+Source: Video S1, Uomini N, Meyer G (2013). Shared Brain Lateralization Patterns in Language and Acheulean Stone Tool Production: A Functional Transcranial Doppler Ultrasound Study. PLOS ONE. DOI: 10.1371/journal.pone.0072693
+File: https://commons.wikimedia.org/wiki/File:Shared-Brain-Lateralization-Patterns-in-Language-and-Acheulean-Stone-Tool-Production-A-Functional-pone.0072693.s001.ogv
+License: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
+
+Changes: individual strikes were cut from the action interval, then filtered. Hammerstone keeps the bright stone-on-stone snap. Antler billet and copper bopper are the same strikes, dulled and lowered, with the antler clips given more of a thud. The pressure flaker uses the lighter snaps, shortened into a hollow click. The break sound layers two of the strikes.

@@ -585,7 +585,7 @@ function settleStrike(): void {
   state.lockUntil = performance.now() + 700
   spawnFlake(result)
   if (result.kind === 'shatter') playShatter()
-  else playStrike(result.kind === 'clean')
+  else playStrike(tool().id, result.kind === 'clean')
   updatePlayChrome()
 
   window.setTimeout(() => {

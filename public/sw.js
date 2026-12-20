@@ -1,4 +1,4 @@
-const CACHE = 'knapping-v1'
+const CACHE = 'knapping-v2'
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/favicon.svg']
 
 self.addEventListener('install', (event) => {

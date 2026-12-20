@@ -50,6 +50,7 @@ final class GameSchemeHandler: NSObject, WKURLSchemeHandler {
         case "css": return "text/css"
         case "svg": return "image/svg+xml"
         case "png": return "image/png"
+        case "wav": return "audio/wav"
         case "json", "webmanifest": return "application/json"
         case "js.map": return "application/json"
         default: return "application/octet-stream"

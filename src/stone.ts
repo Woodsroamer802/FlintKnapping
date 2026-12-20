@@ -5,11 +5,21 @@ export const SAMPLE_COUNT = 128
 
 export type Scar = {
   angle: number
+  travel: number
   depth: number
   width: number
   quality: number
   tool: ToolId
   length?: number
+}
+
+export type BarZone = 'green' | 'yellow' | 'red'
+
+export type BarBands = {
+  green0: number
+  green1: number
+  yellow0: number
+  yellow1: number
 }
 
 export type Flaw = {
@@ -168,6 +178,34 @@ export function nearestEdge(
   }
 }
 
+export function stepNear(piece: StonePiece, angle: number): boolean {
+  return piece.flaws.some((flaw) => flaw.kind === 'step' && angleDelta(flaw.angle, angle) < 0.38)
+}
+
+export function clearSteps(piece: StonePiece, angle: number): void {
+  piece.flaws = piece.flaws.filter((flaw) => !(flaw.kind === 'step' && angleDelta(flaw.angle, angle) < 0.38))
+}
+
+export function barBands(stepped: boolean): BarBands {
+  const green = stepped ? 0.15 : 0.25
+  const yellow = stepped ? 0.75 : 0.65
+  const half = (green + yellow) / 2
+  const mid = 0.5
+  return {
+    green0: mid - green / 2,
+    green1: mid + green / 2,
+    yellow0: mid - half,
+    yellow1: mid + half,
+  }
+}
+
+export function zoneAt(value: number, stepped: boolean): BarZone {
+  const bands = barBands(stepped)
+  if (value >= bands.green0 && value <= bands.green1) return 'green'
+  if (value >= bands.yellow0 && value <= bands.yellow1) return 'yellow'
+  return 'red'
+}
+
 export function idealPower(tool: ToolDef, stone: StoneDef, excess: number): number {
   const needed = excess * (0.82 + stone.toughness * 0.28)
   const span = tool.maxBite - tool.minBite
@@ -193,18 +231,17 @@ export function applyStrike(
   spot: StrikeSpot,
   accuracy: number,
   power: number,
-  ideal: number,
+  travel: number,
   length?: number,
-  idealFlakeLength?: number,
 ): StrikeResult {
   piece.strikes += 1
-  const powerError = power - ideal
-  const absPower = Math.abs(powerError)
   const excess = excessAt(piece, spot.index)
   const pressure = tool.id === 'flaker' && length !== undefined
   const flakeLength = pressure ? clamp(length ?? 0.5, 0, 1) : undefined
-  const lengthError = pressure && idealFlakeLength !== undefined ? flakeLength! - idealFlakeLength : 0
   const lengthScale = pressure ? 0.42 + flakeLength! * 0.7 : 1
+  const stepped = stepNear(piece, spot.angle)
+  const powerZone = zoneAt(power, stepped)
+  const lengthZone = pressure ? zoneAt(flakeLength!, stepped) : 'green'
 
   if (accuracy < 0.28) {
     nick(piece, spot, 0.012)
@@ -217,34 +254,20 @@ export function applyStrike(
     }
   }
 
-  const shatterRisk =
-    stone.brittleness * Math.max(0, powerError) * (1.15 - piece.thickness) * (accuracy < 0.55 ? 1.25 : 1)
-  if (powerError > 0.28 && shatterRisk > 0.42) {
-    piece.broken = true
-    piece.breakAngle = spot.angle
-    return {
-      kind: 'shatter',
-      title: 'The stone broke',
-      detail: 'Too much force ran through a thin section and the piece split.',
-      quality: 0,
+  if (powerZone === 'red' || lengthZone === 'red') {
+    const chance = clamp(0.32 + stone.brittleness * 0.4 + (1 - piece.thickness) * 0.2, 0.28, 0.82)
+    if (Math.random() < chance) {
+      piece.broken = true
+      piece.breakAngle = spot.angle
+      return {
+        kind: 'shatter',
+        title: 'The stone broke',
+        detail: 'The blow landed in the red and the point split.',
+        quality: 0,
+      }
     }
-  }
-
-  if (powerError < -0.2 || (absPower > 0.14 && powerError < 0 && accuracy < 0.62)) {
-    const depth = biteFor(tool, power) * 0.28 * accuracy * lengthScale
-    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, flakeLength)
-    piece.flaws.push({ angle: spot.angle, kind: 'step' })
-    return {
-      kind: 'short',
-      title: 'Step fracture',
-      detail: 'The blow was light. The flake stopped short and left a step on the face.',
-      quality: accuracy * 0.4,
-    }
-  }
-
-  if (powerError > 0.16 || (accuracy < 0.5 && powerError > 0.05)) {
     const depth = biteFor(tool, power) * (0.7 + stone.flakeEase * 0.2) * lengthScale
-    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, flakeLength)
+    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, travel, flakeLength)
     piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
     if (over && isSnapped(piece)) {
       piece.broken = true
@@ -257,61 +280,32 @@ export function applyStrike(
       }
     }
     return {
-      kind: powerError > 0.16 ? 'overshot' : 'hinge',
-      title: powerError > 0.16 ? 'Overshot flake' : 'Hinge fracture',
-      detail:
-        powerError > 0.16
-          ? freestyle
-            ? 'The blow carried too far and bit deeper than this edge could spare.'
-            : 'The blow carried too far and bit inside the line you were keeping.'
-          : 'The flake hinged out and left a rounded scar instead of a clean run.',
-      quality: accuracy * 0.5,
-    }
-  }
-
-  if (pressure && lengthError < -0.16) {
-    const depth = biteFor(tool, power) * 0.32 * accuracy * lengthScale
-    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, flakeLength)
-    piece.flaws.push({ angle: spot.angle, kind: 'step' })
-    return {
-      kind: 'short',
-      title: 'Short pressure flake',
-      detail: 'The flake stopped short of the length this edge needed and left a step.',
+      kind: 'overshot',
+      title: 'Heavy blow',
+      detail: 'The strike landed in the red. The flake ran hard, and the point held.',
       quality: accuracy * 0.45,
     }
   }
 
-  if (pressure && lengthError > 0.18) {
-    const depth = biteFor(tool, power) * (0.72 + stone.flakeEase * 0.16) * lengthScale
-    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, flakeLength)
-    piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
-    if (over && isSnapped(piece)) {
-      piece.broken = true
-      piece.breakAngle = spot.angle
-      return {
-        kind: 'shatter',
-        title: 'The edge gave way',
-        detail: 'The pressure flake ran too long and the point snapped.',
-        quality: 0,
-      }
-    }
+  if (powerZone === 'yellow' || lengthZone === 'yellow') {
+    const depth = biteFor(tool, power) * 0.34 * accuracy * lengthScale
+    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, travel, flakeLength)
+    if (!stepNear(piece, spot.angle)) piece.flaws.push({ angle: spot.angle, kind: 'step' })
     return {
-      kind: 'overshot',
-      title: 'Flake ran long',
-      detail: 'The pressure flake traveled farther than this edge could spare.',
-      quality: accuracy * 0.5,
+      kind: 'short',
+      title: 'Step fracture',
+      detail: 'The blow landed in the yellow and left a step. The green band stays narrow here until that step is struck off.',
+      quality: accuracy * 0.4,
     }
   }
 
-  const lengthFit = pressure ? 1 - Math.abs(lengthError) / 0.18 : 1
-  const quality = pressure
-    ? clamp(accuracy * 0.5 + (1 - absPower / 0.16) * 0.32 + lengthFit * 0.18, 0, 1)
-    : clamp(accuracy * 0.62 + (1 - absPower / 0.16) * 0.38, 0, 1)
-  const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, Math.min(power, ideal + 0.04)))
+  const quality = clamp(accuracy * 0.62 + 0.3, 0, 1)
+  const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, power))
   const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25) * lengthScale)
-  removeFlake(piece, spot, tool, depth, quality, false, flakeLength)
+  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength)
   piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
   if (quality > 0.72) piece.cleanFlakes += 1
+  clearSteps(piece, spot.angle)
 
   if (isSnapped(piece)) {
     piece.broken = true
@@ -418,6 +412,7 @@ function removeFlake(
   depth: number,
   quality: number,
   allowOvercut: boolean,
+  travel: number,
   length?: number,
 ): boolean {
   const width = tool.scarWidth * (0.75 + quality * 0.35)
@@ -438,6 +433,7 @@ function removeFlake(
   }
   piece.scars.push({
     angle: spot.angle,
+    travel,
     depth,
     width,
     quality,

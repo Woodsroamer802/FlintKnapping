@@ -368,7 +368,7 @@ h1 {
   height: 24px;
   margin-top: 4px;
   border-radius: 999px;
-  background: #1a140f;
+  background: linear-gradient(90deg, #c4332a, #e0b03a, #3faf62, #e0b03a, #c4332a);
   overflow: hidden;
 }
 

@@ -25,12 +25,13 @@ Then run the app from Xcode again.
 2. Choose the point to make: Stillbay, Aterian tanged, Levallois, Mousterian, Solutrean laurel-leaf, Clovis, Folsom, Dalton, Cahokia tri-notched, Fishtail, or Freestyle. Freestyle has no dashed outline.
 3. Choose a tool. A hammerstone opens the cobble. A pressure flaker finishes the edge. You can change tools at the bench.
 4. The first time you sit down, a short tutorial can be skipped. After that it stays out of the way.
-5. Tap the edge of the stone to place a circle with a dot in its center. The strike starts on its own. Tap when the red dot covers the center spot. That sets accuracy.
-6. A square slides along a bar. Tap when it sits on the colored band. That sets power.
-7. With the pressure flaker, the bar returns for flake length. Tap while the square is on that band. A short tap leaves a short flake. A late tap lets the flake run long.
-8. The dashed outline is the point you are working toward, except in Freestyle. As the piece gets closer to finished, the red dot moves faster and the colored band gets smaller. Pressure flaking slows the dot by another 30% and leaves narrow scars.
+5. Tap the edge of the stone to place a circle with a dot in its center. An arrow swings along the outside of the circle, coming in from outside the stone. Where the arrow points when you tap the circle a second time is the direction the flake will travel.
+6. After that second tap, a red ball slides up and down the arrow. Tap when the ball covers the center spot. That sets accuracy.
+7. A square slides along a bar with a green center, yellow on either side, and red at the ends. Green is 25% of the bar, yellow 65%, and red 10%. Tap in the green for a clean strike. Yellow leaves a step fracture, and the green band shrinks at that spot until the step is struck off. While a step is there, yellow takes 75% of the bar. Red can break the point.
+8. With the pressure flaker, the bar returns for flake length, with the same green, yellow, and red bands.
+9. The dashed outline is the point you are working toward, except in Freestyle. As the piece gets closer to finished, the arrow swings faster and the ball slides faster. Pressure flaking slows the ball by another 30% and leaves narrow scars.
 
-A clean strike needs both checks, and pressure flaking also needs the length check. A light blow leaves a step. A heavy blow can hinge, overshoot the line, or break the stone.
+A clean strike needs the ball near the center and the square in the green. Pressure flaking also needs the length square in the green.
 
 When the piece is far enough along, use the check mark to set the point down and grade it.
 

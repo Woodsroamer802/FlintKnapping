@@ -13,16 +13,16 @@ import {
 import { POINTS, pointPreviewPath, type PointId } from './points.ts'
 import {
   angleAt,
+  angleDelta,
   applyStrike,
+  barBands,
   clamp,
   createPiece,
-  excessAt,
   gradePiece,
-  idealLength,
-  idealPower,
   massOutside,
   nearestEdge,
   progressOf,
+  stepNear,
   setActivePoint,
   setFreestyle,
   isFreestyle,
@@ -67,8 +67,7 @@ const state = {
   accuracy: 0,
   power: 0,
   length: 0.5,
-  ideal: 0.5,
-  idealLength: 0.55,
+  travel: 0,
   result: null as StrikeResult | null,
   grade: null as ReturnType<typeof gradePiece> | null,
   lockUntil: 0,
@@ -76,13 +75,11 @@ const state = {
   resumePlay: false,
 }
 
-let strikeTimer = 0
-
 const motion = {
-  dotX: 0,
-  dotY: 0,
-  dotVX: 0,
-  dotVY: 0,
+  arrow: 0,
+  arrowDir: 1,
+  ball: 0,
+  ballDir: 1,
   slider: 0,
   sliderDir: 1,
   circleR: 64,
@@ -127,14 +124,9 @@ function finishReady(): boolean {
   return progress() >= (state.pointId === 'freestyle' ? 0.4 : 0.62)
 }
 
-function powerWindow(): number {
-  const base = 0.2 * tool().windowScale * (0.72 + stone().flakeEase * 0.28)
-  return Math.max(0.045, base * (1 - progress() * 0.72))
-}
-
-function lengthWindow(): number {
-  const base = 0.18 * tool().windowScale * (0.72 + stone().flakeEase * 0.28)
-  return Math.max(0.04, base * (1 - progress() * 0.72))
+function arrowSpeed(): number {
+  const speed = (1.15 + progress() * 1.7) * 0.8
+  return state.toolId === 'flaker' ? speed * 0.7 : speed
 }
 
 function pressureFlaking(): boolean {
@@ -301,7 +293,7 @@ function playView(): string {
 function tutorialView(): string {
   return `
     <div class="coach tutorial">
-      <p>Tap the edge to set the circle. Tap when the red dot covers the center. Then tap when the square is on the colored band. The pressure flaker adds one more band for flake length.</p>
+      <p>Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The pressure flaker adds a second bar for flake length.</p>
       <div class="tutorial-actions">
         <button class="secondary" data-action="dismiss-coach" type="button">Skip</button>
         <button class="primary" data-action="dismiss-coach" type="button">Start</button>
@@ -502,18 +494,28 @@ function onCanvasPointer(event: PointerEvent): void {
   if (performance.now() < state.lockUntil) return
 
   const rect = canvas.getBoundingClientRect()
+  if (state.spot) {
+    const spotR = piece().radii[state.spot.index] ?? 1
+    const spotX = rect.left + layout.cx + Math.cos(state.spot.angle) * spotR * layout.scale
+    const spotY = rect.top + layout.cy + Math.sin(state.spot.angle) * spotR * layout.scale
+    if (Math.hypot(event.clientX - spotX, event.clientY - spotY) <= motion.aimR + 8) {
+      startAccuracy()
+      return
+    }
+  }
+
   const x = (event.clientX - rect.left - layout.cx) / layout.scale
   const y = (event.clientY - rect.top - layout.cy) / layout.scale
   const edge = nearestEdge(piece(), x, y)
   if (edge.distance > 0.28 && edge.radius > piece().radii[edge.index] + 0.05) return
   if (edge.radius < piece().radii[edge.index] * 0.42) return
+
   state.spot = { index: edge.index, angle: angleAt(edge.index) }
+  state.travel = state.spot.angle + Math.PI
+  motion.arrow = state.spot.angle
+  motion.arrowDir = 1
   fitAimCircle()
   playPlace()
-  window.clearTimeout(strikeTimer)
-  strikeTimer = window.setTimeout(() => {
-    if (state.screen === 'play' && state.phase === 'place' && state.spot && !state.tutorial) startAccuracy()
-  }, 380)
   updatePlayChrome()
 }
 
@@ -521,30 +523,23 @@ function startAccuracy(): void {
   if (state.phase !== 'place' || !state.spot || state.tutorial) return
   state.phase = 'accuracy'
   state.lockUntil = performance.now() + 280
+  state.travel = motion.arrow + Math.PI
   fitAimCircle()
-  const bound = motion.aimR - motion.dotR - 2
-  const angle = Math.random() * Math.PI * 2
-  motion.dotX = Math.cos(angle) * bound * 0.72
-  motion.dotY = Math.sin(angle) * bound * 0.72
-  const heading = angle + Math.PI * (0.65 + Math.random() * 0.5)
-  const speed = dotSpeed()
-  motion.dotVX = Math.cos(heading) * speed
-  motion.dotVY = Math.sin(heading) * speed
+  motion.ball = -(motion.aimR + 10)
+  motion.ballDir = 1
   updatePlayChrome()
 }
 
 function resolveTap(): void {
   if (performance.now() < state.lockUntil) return
   if (state.phase === 'accuracy') {
-    const dist = Math.hypot(motion.dotX, motion.dotY)
+    const dist = Math.abs(motion.ball)
     const cover = motion.dotR + motion.targetR + 4
     const accuracy = clamp(1 - Math.max(0, dist - cover) / (motion.aimR * 0.92), 0, 1)
     state.accuracy = accuracy
     if (accuracy < 0.28) playMiss()
     state.phase = 'power'
     state.lockUntil = performance.now() + 260
-    const index = state.spot?.index ?? 0
-    state.ideal = idealPower(tool(), stone(), excessAt(piece(), index))
     motion.slider = Math.random() < 0.5 ? 0 : 1
     motion.sliderDir = motion.slider === 0 ? 1 : -1
     updatePlayChrome()
@@ -568,8 +563,6 @@ function resolveTap(): void {
 function startLength(): void {
   state.phase = 'length'
   state.lockUntil = performance.now() + 260
-  const index = state.spot?.index ?? 0
-  state.idealLength = idealLength(tool(), excessAt(piece(), index))
   motion.slider = Math.random() < 0.5 ? 0 : 1
   motion.sliderDir = motion.slider === 0 ? 1 : -1
   updatePlayChrome()
@@ -584,9 +577,8 @@ function settleStrike(): void {
     state.spot,
     state.accuracy,
     state.power,
-    state.ideal,
+    state.travel,
     pressureFlaking() ? state.length : undefined,
-    pressureFlaking() ? state.idealLength : undefined,
   )
   state.result = result
   state.phase = 'resolve'
@@ -653,19 +645,26 @@ function stopLoop(): void {
 }
 
 function update(dt: number): void {
+  if (state.screen === 'play' && state.phase === 'place' && state.spot) {
+    const swing = 1.05
+    motion.arrow += motion.arrowDir * arrowSpeed() * dt
+    const offset = angleDelta(motion.arrow, state.spot.angle)
+    if (offset > swing) {
+      const side = Math.sign(Math.sin(motion.arrow - state.spot.angle)) || 1
+      motion.arrow = state.spot.angle + side * swing
+      motion.arrowDir *= -1
+    }
+  }
+
   if (state.screen === 'play' && state.phase === 'accuracy') {
-    motion.dotX += motion.dotVX * dt
-    motion.dotY += motion.dotVY * dt
-    const bound = motion.aimR - motion.dotR - 2
-    const dist = Math.hypot(motion.dotX, motion.dotY)
-    if (dist > bound && dist > 0) {
-      const nx = motion.dotX / dist
-      const ny = motion.dotY / dist
-      const incoming = motion.dotVX * nx + motion.dotVY * ny
-      motion.dotVX -= 2 * incoming * nx
-      motion.dotVY -= 2 * incoming * ny
-      motion.dotX = nx * bound
-      motion.dotY = ny * bound
+    const reach = motion.aimR + 16
+    motion.ball += motion.ballDir * dotSpeed() * dt
+    if (motion.ball >= reach) {
+      motion.ball = reach
+      motion.ballDir = -1
+    } else if (motion.ball <= -reach) {
+      motion.ball = -reach
+      motion.ballDir = 1
     }
   }
 
@@ -969,12 +968,13 @@ function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneD
     const pressure = scar.tool === 'flaker' || scar.length !== undefined
     const overhang = scar.tool === 'hammerstone' ? 1.22 : 1.34
     const inset = pressure ? 0.42 : overhang - 0.18
-    const cx = Math.cos(scar.angle) * (r - reach * inset)
-    const cy = Math.sin(scar.angle) * (r - reach * inset)
+    const travel = scar.travel ?? scar.angle + Math.PI
+    const cx = Math.cos(scar.angle) * r + Math.cos(travel) * reach * inset
+    const cy = Math.sin(scar.angle) * r + Math.sin(travel) * reach * inset
 
     c.save()
     c.translate(cx, cy)
-    c.rotate(pressure ? scar.angle : scar.angle + Math.PI)
+    c.rotate(pressure ? travel - Math.PI : travel)
     if (scar.tool === 'hammerstone') drawHammerScar(c, scar, def, reach)
     else if (scar.tool === 'billet' || scar.tool === 'bopper') drawBilletScar(c, scar, def, reach)
     else drawPressureScar(c, scar, def, reach)
@@ -1138,11 +1138,33 @@ function drawAim(c: CanvasRenderingContext2D): void {
   c.lineWidth = 1.5
   c.stroke()
 
+  const aimAngle = state.phase === 'accuracy' ? state.travel - Math.PI : motion.arrow
+  const tailX = x + Math.cos(aimAngle) * (motion.aimR + 16)
+  const tailY = y + Math.sin(aimAngle) * (motion.aimR + 16)
+  const headX = x - Math.cos(aimAngle) * (motion.aimR * 0.72)
+  const headY = y - Math.sin(aimAngle) * (motion.aimR * 0.72)
+  c.strokeStyle = 'rgba(244, 214, 150, 0.95)'
+  c.fillStyle = 'rgba(244, 214, 150, 0.95)'
+  c.lineWidth = 3
+  c.beginPath()
+  c.moveTo(tailX, tailY)
+  c.lineTo(headX, headY)
+  c.stroke()
+  const heading = Math.atan2(headY - tailY, headX - tailX)
+  c.beginPath()
+  c.moveTo(headX, headY)
+  c.lineTo(headX - Math.cos(heading - 0.45) * 12, headY - Math.sin(heading - 0.45) * 12)
+  c.lineTo(headX - Math.cos(heading + 0.45) * 12, headY - Math.sin(heading + 0.45) * 12)
+  c.closePath()
+  c.fill()
+
   if (state.phase === 'accuracy') {
-    const overlapping = Math.hypot(motion.dotX, motion.dotY) <= motion.dotR + motion.targetR
+    const ballX = x + Math.cos(aimAngle) * motion.ball
+    const ballY = y + Math.sin(aimAngle) * motion.ball
+    const overlapping = Math.abs(motion.ball) <= motion.dotR + motion.targetR
     c.fillStyle = overlapping ? '#ffd0c8' : '#e23b32'
     c.beginPath()
-    c.arc(x + motion.dotX, y + motion.dotY, motion.dotR, 0, Math.PI * 2)
+    c.arc(ballX, ballY, motion.dotR, 0, Math.PI * 2)
     c.fill()
   }
   c.restore()
@@ -1172,15 +1194,25 @@ function drawParticles(c: CanvasRenderingContext2D): void {
 }
 
 function paintPower(): void {
+  const bar = document.querySelector<HTMLElement>('#power-bar')
   const zone = document.querySelector<HTMLElement>('#power-zone')
   const slider = document.querySelector<HTMLElement>('#power-slider')
-  if (!zone || !slider) return
-  const lengthPhase = state.phase === 'length'
-  const width = state.toolId ? (lengthPhase ? lengthWindow() : powerWindow()) : 0.2
-  const target = lengthPhase ? state.idealLength : state.ideal
-  const left = clamp(target - width / 2, 0, 1 - width)
-  zone.style.left = `${left * 100}%`
-  zone.style.width = `${width * 100}%`
+  if (!bar || !zone || !slider) return
+  const stepped = state.spot ? stepNear(piece(), state.spot.angle) : false
+  const bands = barBands(stepped)
+  const pct = (value: number) => `${(value * 100).toFixed(2)}%`
+  bar.style.background = `linear-gradient(90deg,
+    #c4332a 0%,
+    #c4332a ${pct(Math.max(0, bands.yellow0 - 0.04))},
+    #e0b03a ${pct(bands.yellow0)},
+    #e0b03a ${pct(bands.green0)},
+    #3faf62 ${pct(bands.green0)},
+    #3faf62 ${pct(bands.green1)},
+    #e0b03a ${pct(bands.green1)},
+    #e0b03a ${pct(bands.yellow1)},
+    #c4332a ${pct(Math.min(1, bands.yellow1 + 0.04))},
+    #c4332a 100%)`
+  zone.style.opacity = '0'
   slider.style.left = `${motion.slider * 100}%`
 }
 

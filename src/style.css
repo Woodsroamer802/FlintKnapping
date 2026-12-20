@@ -548,15 +548,37 @@ body[data-screen="tool"] .shell {
   display: block;
 }
 
-.tool-choice {
-  grid-template-columns: 128px 1fr;
-  background: rgba(36, 22, 14, 0.32);
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tool-example {
+  display: grid;
+  place-items: center;
+  min-height: 148px;
+  padding: 8px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+}
+
+.tool-example.selected {
+  box-shadow: inset 0 0 0 2px #e0b089;
 }
 
 .tool-picture {
   width: 128px;
   height: 128px;
   display: block;
+}
+
+.point-pop .tool-picture {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
 }
 
 
@@ -653,6 +675,29 @@ body[data-screen="tool"] .shell {
   background: rgba(12, 10, 8, 0.45);
   color: #f6efe4;
   font-size: 1.1rem;
+  display: grid;
+  place-items: center;
+}
+
+.icon-btn svg {
+  width: 26px;
+  height: 26px;
+}
+
+.icon-btn .arrowhead {
+  width: 26px;
+  height: 26px;
+  fill: #f6efe4;
+}
+
+.pouch-btn {
+  width: 88px;
+  min-height: 88px;
+}
+
+.pouch-btn svg {
+  width: 58px;
+  height: 58px;
 }
 
 .icon-btn:disabled { opacity: 0.35; }

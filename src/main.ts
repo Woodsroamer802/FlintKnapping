@@ -92,6 +92,9 @@ const state = {
   tutorial: false,
   resumePlay: false,
   pointInfo: false,
+  toolInfo: false,
+  blankPicked: false,
+  heatPicked: false,
 }
 
 const motion = {
@@ -122,11 +125,6 @@ function stone(): StoneDef {
 
 function purse(): string {
   return `<p class="purse" aria-label="${state.shells} shells"><span>${state.shells}</span>${clamshellIcon()}</p>`
-}
-
-function priceStone(): number {
-  if (!state.stoneId) return 0
-  return STONE_PRICES[state.stoneId].stone
 }
 
 function tripCost(): number {
@@ -241,6 +239,9 @@ function saveProgress(): void {
         tutorial: state.tutorial,
         resumePlay: state.resumePlay,
         pointInfo: state.pointInfo,
+        toolInfo: state.toolInfo,
+        blankPicked: state.blankPicked,
+        heatPicked: state.heatPicked,
       }),
     )
   } catch {
@@ -259,7 +260,7 @@ function restoreProgress(): void {
     if (stoneId !== 'obsidian' && stoneId !== 'flint' && stoneId !== 'chert' && stoneId !== 'jasper' && stoneId !== 'quartzite') return
     const pointId = saved.pointId
     const knownPoint = pointId === 'freestyle' || POINTS.some((item) => item.id === pointId)
-    if (screen !== 'point' && !knownPoint) return
+    if (screen !== 'point' && screen !== 'blank' && !knownPoint) return
     const toolId = saved.toolId
     const knownTool = toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper' || toolId === 'flaker'
     const piece = saved.piece as StonePiece | null
@@ -283,6 +284,9 @@ function restoreProgress(): void {
     state.tutorial = saved.tutorial === true && screen === 'play'
     state.resumePlay = saved.resumePlay === true && screen === 'tool'
     state.pointInfo = saved.pointInfo === true && screen === 'point' && knownPoint
+    state.toolInfo = saved.toolInfo === true && screen === 'tool' && knownTool
+    state.blankPicked = saved.blankPicked === true || screen !== 'blank'
+    state.heatPicked = saved.heatPicked === true || screen !== 'blank'
     if (state.pointId === 'freestyle') setFreestyle(true)
     else if (state.pointId) setActivePoint(state.pointId)
     if (state.piece?.broken) state.screen = 'result'
@@ -555,7 +559,7 @@ function pointView(): string {
   return `
     <main class="shell point-shell">
       <header class="topbar">
-        <button class="arrow-btn" data-action="stone" type="button" aria-label="Back">${leftArrowhead()}</button>
+        <button class="arrow-btn" data-action="blank" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
       <div class="sheep">
@@ -571,24 +575,28 @@ function blankView(): string {
   const price = state.stoneId ? STONE_PRICES[state.stoneId] : null
   const spallCost = price?.spall ?? 0
   const stoneCost = price?.stone ?? 0
+  const heatCost = price?.heat ?? 0
   const canSpall = state.shells >= stoneCost + spallCost
+  const reserved = stoneCost + (state.blank === 'spall' ? spallCost : 0)
+  const canHeat = price?.heat !== null && state.shells >= reserved + heatCost
+  const stoneName = state.stoneId ? stoneById(state.stoneId).name : 'Stone'
   return `
     <main class="shell">
       <header class="topbar">
-        <button class="arrow-btn" data-action="point" type="button" aria-label="Back">${leftArrowhead()}</button>
+        <button class="arrow-btn" data-action="stone" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
-      <h1>Choose the blank</h1>
-      <p class="lede">A cobble comes with the stone. A spall is already closer to the point, and it costs shells.</p>
+      <h1>${stoneName}</h1>
+      <p class="lede">Pick a cobble or a spall, then heat treat the stone or leave it raw.</p>
       <div class="choice-grid">
-        <button class="choice blank-choice" data-blank="cobble" type="button">
+        <button class="choice blank-choice ${state.blankPicked && state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button">
           <span class="choice-copy">
             <span class="choice-kicker">Included</span>
             <strong>Cobble</strong>
             <span>A round piece. You take off all of the extra stone yourself.</span>
           </span>
         </button>
-        <button class="choice blank-choice" data-blank="spall" type="button" ${canSpall ? '' : 'disabled'}>
+        <button class="choice blank-choice ${state.blankPicked && state.blank === 'spall' ? 'selected' : ''}" data-blank="spall" type="button" ${canSpall ? '' : 'disabled'}>
           <span class="choice-copy">
             <span class="choice-kicker">${priceLabel(spallCost)}</span>
             <strong>Spall</strong>
@@ -596,33 +604,62 @@ function blankView(): string {
           </span>
         </button>
       </div>
+      <div class="choice-grid">
+        ${
+          price?.heat === null
+            ? `<button class="choice blank-choice selected" type="button" disabled>
+                <span class="choice-copy">
+                  <span class="choice-kicker">Not for this stone</span>
+                  <strong>Leave it raw</strong>
+                  <span>Obsidian is not heat treated.</span>
+                </span>
+              </button>`
+            : `<button class="choice blank-choice ${state.heatPicked && state.heated ? 'selected' : ''}" data-heat="yes" type="button" ${canHeat ? '' : 'disabled'}>
+                <span class="choice-copy">
+                  <span class="choice-kicker">${priceLabel(heatCost)}</span>
+                  <strong>Heat treat</strong>
+                  <span>The stone works 30% more easily and takes a brighter shine.</span>
+                </span>
+              </button>
+              <button class="choice blank-choice ${state.heatPicked && !state.heated ? 'selected' : ''}" data-heat="no" type="button">
+                <span class="choice-copy">
+                  <span class="choice-kicker">No extra cost</span>
+                  <strong>Leave it raw</strong>
+                  <span>Keep the stone as it came from the beach.</span>
+                </span>
+              </button>`
+        }
+      </div>
     </main>
   `
 }
 
+function toolPopup(): string {
+  if (!state.toolInfo || !state.toolId) return ''
+  const item = toolById(state.toolId)
+  return `
+    <div class="point-pop" role="dialog" aria-modal="true" aria-labelledby="tool-pop-title">
+      ${toolPicture(item.id)}
+      <p class="choice-kicker">${item.kind}</p>
+      <h2 id="tool-pop-title">${item.name}</h2>
+      <p>${item.blurb}</p>
+      <div class="point-pop-actions">
+        <button class="arrow-btn" data-action="close-tool" type="button" aria-label="Close">${leftArrowhead()}</button>
+        <button class="arrow-btn" data-action="use-tool" type="button" aria-label="Use ${item.name}">${rightArrowhead()}</button>
+      </div>
+    </div>
+  `
+}
+
 function toolView(): string {
-  const cards = TOOLS.map(
+  const examples = TOOLS.map(
     (item) => `
-      <button class="choice tool-choice ${state.toolId === item.id ? 'selected' : ''}" data-tool="${item.id}" type="button">
+      <button class="tool-example ${state.toolId === item.id ? 'selected' : ''}" data-tool="${item.id}" type="button" aria-label="${item.name}">
         ${toolPicture(item.id)}
-        <span class="choice-copy">
-          <span class="choice-kicker">${item.kind}</span>
-          <strong>${item.name}</strong>
-          <span>${item.blurb}</span>
-        </span>
       </button>
     `,
   ).join('')
-
-  const backAction = state.resumePlay ? 'resume' : state.pointId === 'freestyle' ? 'point' : 'blank'
-  const heat = state.stoneId ? STONE_PRICES[state.stoneId].heat : null
-  const heatCost = heat ?? 0
-  const reserved = (priceStone()) + (state.blank === 'spall' && state.stoneId ? STONE_PRICES[state.stoneId].spall : 0)
-  const canHeat = heat !== null && (state.heated || state.shells >= reserved + heatCost)
-  const heatNote =
-    heat === null
-      ? 'Obsidian is not heat treated.'
-      : `Heat treating costs ${priceLabel(heatCost)}. The stone works 30% more easily and takes a brighter shine.`
+  const backAction = state.resumePlay ? 'resume' : 'point'
   return `
     <main class="shell pouch-shell">
       <div class="pouch">
@@ -645,21 +682,9 @@ function toolView(): string {
         <button class="arrow-btn" data-action="${backAction}" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
-      <h1>Tool Pouch</h1>
-      <p class="lede">A leather bag with a hammerstone, an antler bopper, a copper bopper, and an antler tine. You can change tools at the bench.</p>
-      ${
-        state.resumePlay
-          ? ''
-          : `<button class="choice heat-choice ${state.heated ? 'selected' : ''}" data-heat="toggle" type="button" ${heat === null || (!state.heated && !canHeat) ? 'disabled' : ''}>
-              <span class="choice-copy">
-                <span class="choice-kicker">${heat === null ? 'Not for this stone' : priceLabel(heatCost)}</span>
-                <strong>${state.heated ? 'Heat treated' : 'Heat treat this stone'}</strong>
-                <span>${heatNote}</span>
-              </span>
-            </button>`
-      }
-      <div class="choice-grid">${cards}</div>
+      <div class="tool-grid">${examples}</div>
       </div>
+      ${toolPopup()}
     </main>
   `
 }
@@ -675,9 +700,24 @@ function playView(): string {
         </div>
       </section>
       <div class="play-icons">
-        <button class="icon-btn" data-action="leave" type="button" aria-label="Leave">↩</button>
-        <button class="icon-btn" data-action="change-tool" type="button" aria-label="Change tool">⚒</button>
-        <button class="icon-btn" data-action="finish" type="button" aria-label="Set the point down" ${finishReady() ? '' : 'disabled'}>✓</button>
+        <button class="icon-btn" data-action="leave" type="button" aria-label="Leave">${leftArrowhead()}</button>
+        <button class="icon-btn pouch-btn" data-action="change-tool" type="button" aria-label="Change tool">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M18 22 C16 14 24 8 32 8 C40 8 48 14 46 22 L52 50 C53 56 46 60 32 60 C18 60 11 56 12 50 Z" fill="#8a5534" stroke="#3a2216" stroke-width="2"/>
+            <path d="M20 24 C28 20 36 20 44 24" fill="none" stroke="#d7b48a" stroke-width="2.4"/>
+            <path d="M24 18 C28 12 36 12 40 18" fill="none" stroke="#c4a070" stroke-width="2"/>
+            <circle cx="26" cy="23" r="1.3" fill="#2a160e"/>
+            <circle cx="32" cy="22" r="1.3" fill="#2a160e"/>
+            <circle cx="38" cy="23" r="1.3" fill="#2a160e"/>
+          </svg>
+        </button>
+        <button class="icon-btn" data-action="finish" type="button" aria-label="Set the point down" ${finishReady() ? '' : 'disabled'}>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M6 17 L13 25" stroke="#c4a070" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M13 25 L27 8" stroke="#a67c4e" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M8 16 L14 23" stroke="#efe0c4" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
       ${state.tutorial ? tutorialView() : ''}
     </main>
@@ -737,22 +777,26 @@ function bind(): void {
       state.pointId = null
       state.toolId = null
       state.pointInfo = false
-      state.screen = 'point'
+      state.blankPicked = false
+      state.heatPicked = false
+      state.toolInfo = false
+      state.screen = 'blank'
       render()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-blank]').forEach((button) => {
     button.addEventListener('click', () => {
       state.blank = button.dataset.blank as BlankId
-      state.screen = 'tool'
-      render()
+      state.blankPicked = true
+      advanceFromPrep()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-heat]').forEach((button) => {
     button.addEventListener('click', () => {
       if (!state.stoneId || STONE_PRICES[state.stoneId].heat === null) return
-      state.heated = !state.heated
-      render()
+      state.heated = button.dataset.heat === 'yes'
+      state.heatPicked = true
+      advanceFromPrep()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-point]').forEach((button) => {
@@ -765,17 +809,17 @@ function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((button) => {
     button.addEventListener('click', () => {
       state.toolId = button.dataset.tool as ToolId
-      if (state.resumePlay && state.piece) {
-        state.screen = 'play'
-        state.phase = 'place'
-        state.spot = null
-        state.resumePlay = false
-        render()
-        return
-      }
-      beginPiece()
+      state.toolInfo = true
+      render()
     })
   })
+}
+
+function advanceFromPrep(): void {
+  if (!state.stoneId) return
+  if (STONE_PRICES[state.stoneId].heat === null) state.heatPicked = true
+  if (state.blankPicked && state.heatPicked) state.screen = 'point'
+  render()
 }
 
 function onAction(action: string): void {
@@ -803,18 +847,34 @@ function onAction(action: string): void {
   }
   if (action === 'use-point' && state.pointId) {
     state.pointInfo = false
-    if (state.pointId === 'freestyle') {
-      state.blank = 'cobble'
-      state.screen = 'tool'
-    } else {
-      state.screen = 'blank'
-    }
+    if (state.pointId === 'freestyle') state.blank = 'cobble'
+    state.toolInfo = false
+    state.screen = 'tool'
     render()
     return
   }
-  if (action === 'blank' && state.pointId && state.pointId !== 'freestyle') {
+  if (action === 'blank' && state.stoneId) {
+    state.pointInfo = false
     state.screen = 'blank'
     render()
+    return
+  }
+  if (action === 'close-tool') {
+    state.toolInfo = false
+    render()
+    return
+  }
+  if (action === 'use-tool' && state.toolId) {
+    state.toolInfo = false
+    if (state.resumePlay && state.piece) {
+      state.screen = 'play'
+      state.phase = 'place'
+      state.spot = null
+      state.resumePlay = false
+      render()
+      return
+    }
+    beginPiece()
     return
   }
   if (action === 'resume' && state.piece) {

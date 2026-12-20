@@ -421,18 +421,17 @@ function toolPicture(id: ToolId): string {
   }
   if (id === 'billet') {
     return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
-      <ellipse cx="74" cy="120" rx="50" ry="7" fill="rgba(20,12,8,0.3)"/>
-      <path d="M18 78 C16 52 34 32 62 28 C84 26 100 38 106 54 L124 46 C134 42 140 54 132 62 L112 72 C106 94 84 108 58 108 C34 108 20 96 18 78 Z" fill="#b08958"/>
-      <path d="M30 70 C36 48 58 38 82 42 C96 46 104 58 102 70 C90 54 66 50 48 60 C38 66 34 78 36 88 C28 84 28 78 30 70 Z" fill="#d7b57a"/>
-      <path d="M40 64 C54 52 76 52 90 62" fill="none" stroke="#8d6840" stroke-width="2.5"/>
-      <path d="M42 86 C58 96 84 92 98 76" fill="none" stroke="#8a623c" stroke-width="2.5"/>
-      <ellipse cx="28" cy="76" rx="14" ry="20" fill="#f0dfc0" transform="rotate(-16 28 76)"/>
-      <circle cx="24" cy="70" r="1.8" fill="#c4a06a"/>
-      <circle cx="31" cy="78" r="1.5" fill="#b08958"/>
-      <circle cx="26" cy="84" r="1.4" fill="#c4a06a"/>
-      <circle cx="34" cy="72" r="1.2" fill="#a07848"/>
-      <path d="M112 48 C126 32 142 40 136 56 C126 50 118 54 112 60 Z" fill="#c4a06a"/>
-      <ellipse cx="124" cy="54" rx="8" ry="10" fill="#8a6840"/>
+      <ellipse cx="70" cy="108" rx="54" ry="6" fill="rgba(20,12,8,0.26)"/>
+      <path d="M12 78 C14 62 32 52 56 50 C82 48 102 54 114 62 L126 54 C136 50 142 62 134 70 L116 78 C98 88 72 94 46 92 C26 90 12 86 12 78 Z" fill="#a67d4e"/>
+      <path d="M26 68 C46 60 74 58 102 64" fill="none" stroke="#d7b57a" stroke-width="4"/>
+      <path d="M28 82 C52 90 82 86 106 76" fill="none" stroke="#7d5a34" stroke-width="1.8"/>
+      <path d="M40 64 C44 74 42 84 36 88 M58 60 C62 72 60 84 54 90 M78 60 C82 72 80 84 74 90 M96 62 C100 74 98 84 92 88" fill="none" stroke="#8a643c" stroke-width="1.2"/>
+      <ellipse cx="18" cy="76" rx="8" ry="14" fill="#efe0c4" transform="rotate(-10 18 76)"/>
+      <circle cx="15" cy="72" r="1.3" fill="#c4a06a"/>
+      <circle cx="20" cy="78" r="1.2" fill="#b08958"/>
+      <circle cx="16" cy="82" r="1.1" fill="#c4a06a"/>
+      <path d="M116 56 C128 46 138 54 134 64 C126 60 120 62 116 68 Z" fill="#c4a06a"/>
+      <ellipse cx="128" cy="62" rx="5.5" ry="7" fill="#8a6840"/>
     </svg>`
   }
   if (id === 'bopper') {
@@ -509,12 +508,25 @@ function sheepSkin(): string {
   `
 }
 
+function stoneArrowhead(direction: 'left' | 'right'): string {
+  const flip = direction === 'left' ? 'translate(48 0) scale(-1 1)' : ''
+  return `<svg class="arrowhead stone-arrow" viewBox="0 0 48 32" aria-hidden="true">
+    <g transform="${flip}">
+      <path d="M46 16 C36 13.5 30 7.5 23 4.5 C20.5 8.5 17 10 13 8.5 L4 5.5 L8.5 16 L4 26.5 L13 23.5 C17 22 20.5 23.5 23 27.5 C30 24.5 36 18.5 46 16 Z" fill="#cbb48d" stroke="#5c4630" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M42 16 C34 13.5 29 9.5 24 7.2 L22 16 L24 24.8 C29 22.5 34 18.5 42 16 Z" fill="#e7d3b0"/>
+      <path d="M22 16 L40 16" stroke="#8d7354" stroke-width="1"/>
+      <path d="M24 8.5 L20 16 L24 23.5" fill="none" stroke="#9a7d5c" stroke-width="0.9"/>
+      <path d="M13 10.5 L18 16 L13 21.5" fill="none" stroke="#7a6248" stroke-width="0.8"/>
+    </g>
+  </svg>`
+}
+
 function leftArrowhead(): string {
-  return `<svg class="arrowhead" viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 3.5 C16 8 10 12.2 4.5 16 C10 19.8 16 24 20.5 28.5 C18.2 24.2 16.8 19.6 16.2 16 C16.8 12.4 18.2 7.8 20.5 3.5 Z"/></svg>`
+  return stoneArrowhead('left')
 }
 
 function rightArrowhead(): string {
-  return `<svg class="arrowhead" viewBox="0 0 32 32" aria-hidden="true"><path d="M11.5 3.5 C16 8 22 12.2 27.5 16 C22 19.8 16 24 11.5 28.5 C13.8 24.2 15.2 19.6 15.8 16 C15.2 12.4 13.8 7.8 11.5 3.5 Z"/></svg>`
+  return stoneArrowhead('right')
 }
 
 function pointExample(id: PointId | 'freestyle', label: string): string {
@@ -571,64 +583,114 @@ function pointView(): string {
   `
 }
 
+function woodlandScene(): string {
+  return `
+    <div class="woodland" aria-hidden="true">
+      <div class="wood-sky"></div>
+      <div class="wood-ridge"></div>
+      <svg class="wood-grove wood-grove-left" viewBox="0 0 220 420">
+        <ellipse cx="48" cy="150" rx="62" ry="92" fill="#2c4a2a"/>
+        <ellipse cx="118" cy="118" rx="70" ry="108" fill="#345832"/>
+        <ellipse cx="168" cy="168" rx="52" ry="78" fill="#2a4628"/>
+        <ellipse cx="108" cy="96" rx="40" ry="62" fill="#3f6a3c"/>
+        <rect x="40" y="220" width="18" height="170" rx="6" fill="#5a3b24"/>
+        <rect x="112" y="210" width="20" height="186" rx="6" fill="#4e3320"/>
+        <rect x="164" y="230" width="14" height="150" rx="5" fill="#5c3d26"/>
+      </svg>
+      <svg class="wood-grove wood-grove-right" viewBox="0 0 220 420">
+        <ellipse cx="168" cy="146" rx="64" ry="96" fill="#2c4a2a"/>
+        <ellipse cx="96" cy="112" rx="72" ry="112" fill="#345832"/>
+        <ellipse cx="42" cy="170" rx="50" ry="74" fill="#2a4628"/>
+        <ellipse cx="108" cy="90" rx="42" ry="64" fill="#3f6a3c"/>
+        <rect x="158" y="220" width="18" height="172" rx="6" fill="#5a3b24"/>
+        <rect x="88" y="206" width="20" height="190" rx="6" fill="#4e3320"/>
+        <rect x="36" y="232" width="14" height="148" rx="5" fill="#5c3d26"/>
+      </svg>
+      <div class="wood-floor"></div>
+      <div class="wood-clearing"></div>
+    </div>
+  `
+}
+
+function prepCobble(): string {
+  const stone = state.stoneId ? stoneById(state.stoneId) : null
+  const body = stone?.body ?? '#8a8074'
+  const dark = stone?.bodyDark ?? '#4e4840'
+  const cortex = stone?.cortex ?? '#cbb892'
+  return `<svg class="prep-stone" viewBox="0 0 140 140" aria-hidden="true">
+    <ellipse cx="72" cy="116" rx="40" ry="8" fill="rgba(20,16,10,0.32)"/>
+    <circle cx="72" cy="72" r="46" fill="${dark}"/>
+    <circle cx="72" cy="70" r="38" fill="${body}"/>
+    <path d="M42 52 C52 34 78 28 96 40 C82 34 62 38 52 52 Z" fill="${cortex}"/>
+    <path d="M48 78 C60 68 82 70 94 82" fill="none" stroke="${dark}" stroke-width="2.2" opacity="0.4"/>
+    <path d="M58 58 C66 52 78 54 84 62" fill="none" stroke="${cortex}" stroke-width="3" opacity="0.7"/>
+  </svg>`
+}
+
+function prepSpall(): string {
+  const stone = state.stoneId ? stoneById(state.stoneId) : null
+  const body = stone?.body ?? '#8a8074'
+  const dark = stone?.bodyDark ?? '#4e4840'
+  const cortex = stone?.cortex ?? '#cbb892'
+  return `<svg class="prep-stone spall-stone" viewBox="0 0 140 140" aria-hidden="true">
+    <ellipse cx="72" cy="108" rx="50" ry="7" fill="rgba(20,16,10,0.28)"/>
+    <path d="M16 86 L28 58 L52 40 L86 34 L112 46 L124 68 L108 92 L72 104 L34 98 Z" fill="${dark}"/>
+    <path d="M30 82 L40 60 L60 46 L88 42 L108 52 L114 68 L100 86 L70 94 L40 90 Z" fill="${body}"/>
+    <path d="M58 44 L92 40 L104 50 L70 54 Z" fill="${cortex}"/>
+    <path d="M46 70 C62 60 86 62 102 74" fill="none" stroke="${dark}" stroke-width="1.8" opacity="0.45"/>
+    <path d="M36 78 L52 88" stroke="#efe4cc" stroke-width="1.4" opacity="0.55"/>
+  </svg>`
+}
+
+function campfireChoice(): string {
+  const lit = state.heated
+  const flame = lit
+    ? `<path d="M80 108 C58 78 66 52 80 22 C96 52 112 72 100 104 C116 86 128 98 114 122 C98 140 60 138 50 118 C42 100 60 92 80 108 Z" fill="#ef8a2c"/>
+       <path d="M80 104 C68 82 74 60 80 38 C88 60 100 76 92 100 C102 86 110 94 102 110 C92 122 68 120 66 106 Z" fill="#ffd56a"/>
+       <path d="M80 96 C74 82 76 68 80 54 C86 68 92 80 88 94 C94 86 96 92 92 100 C86 106 74 104 72 96 Z" fill="#fff4c8"/>`
+    : `<ellipse cx="80" cy="124" rx="16" ry="6" fill="#3a2a1c" opacity="0.7"/>`
+  return `<svg class="campfire ${lit ? 'lit' : ''}" viewBox="0 0 160 180" aria-hidden="true">
+    <ellipse cx="80" cy="158" rx="58" ry="12" fill="rgba(20,12,8,0.28)"/>
+    <ellipse cx="80" cy="136" rx="54" ry="18" fill="none" stroke="#8d8478" stroke-width="8"/>
+    <circle cx="34" cy="136" r="9" fill="#9a9186"/>
+    <circle cx="54" cy="148" r="8" fill="#7d756c"/>
+    <circle cx="80" cy="152" r="9" fill="#b0a496"/>
+    <circle cx="108" cy="148" r="8" fill="#857c70"/>
+    <circle cx="126" cy="134" r="9" fill="#948a7c"/>
+    <path d="M40 132 L88 110 L102 134 Z" fill="#6a4328"/>
+    <path d="M58 138 L124 108 L132 134 Z" fill="#8a5a34"/>
+    <path d="M46 142 L116 132" stroke="#4a2c18" stroke-width="6" stroke-linecap="round"/>
+    ${flame}
+  </svg>`
+}
+
 function blankView(): string {
   const price = state.stoneId ? STONE_PRICES[state.stoneId] : null
   const spallCost = price?.spall ?? 0
   const stoneCost = price?.stone ?? 0
   const heatCost = price?.heat ?? 0
-  const canSpall = state.shells >= stoneCost + spallCost
+  const heatExtra = state.heated && price?.heat ? price.heat : 0
+  const canCobble = state.shells >= stoneCost + heatExtra
+  const canSpall = state.shells >= stoneCost + spallCost + heatExtra
   const reserved = stoneCost + (state.blank === 'spall' ? spallCost : 0)
-  const canHeat = price?.heat !== null && state.shells >= reserved + heatCost
-  const stoneName = state.stoneId ? stoneById(state.stoneId).name : 'Stone'
+  const canHeat = price?.heat !== null && (state.heated || state.shells >= reserved + heatCost)
   return `
-    <main class="shell">
+    <main class="shell prep-shell">
+      ${woodlandScene()}
       <header class="topbar">
         <button class="arrow-btn" data-action="stone" type="button" aria-label="Back">${leftArrowhead()}</button>
         ${purse()}
       </header>
-      <h1>${stoneName}</h1>
-      <p class="lede">Pick a cobble or a spall, then heat treat the stone or leave it raw.</p>
-      <div class="choice-grid">
-        <button class="choice blank-choice ${state.blankPicked && state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button">
-          <span class="choice-copy">
-            <span class="choice-kicker">Included</span>
-            <strong>Cobble</strong>
-            <span>A round piece. You take off all of the extra stone yourself.</span>
-          </span>
+      <div class="prep-stage">
+        <button class="prep-pick ${state.blankPicked && state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button" aria-label="Cobble" ${canCobble ? '' : 'disabled'}>
+          ${prepCobble()}
         </button>
-        <button class="choice blank-choice ${state.blankPicked && state.blank === 'spall' ? 'selected' : ''}" data-blank="spall" type="button" ${canSpall ? '' : 'disabled'}>
-          <span class="choice-copy">
-            <span class="choice-kicker">${priceLabel(spallCost)}</span>
-            <strong>Spall</strong>
-            <span>Struck closer to the outline, and already thinner than a cobble.</span>
-          </span>
+        <button class="prep-pick fire-pick ${state.heated ? 'selected' : ''}" data-heat="toggle" type="button" aria-label="Heat treat" ${canHeat ? '' : 'disabled'}>
+          ${campfireChoice()}
         </button>
-      </div>
-      <div class="choice-grid">
-        ${
-          price?.heat === null
-            ? `<button class="choice blank-choice selected" type="button" disabled>
-                <span class="choice-copy">
-                  <span class="choice-kicker">Not for this stone</span>
-                  <strong>Leave it raw</strong>
-                  <span>Obsidian is not heat treated.</span>
-                </span>
-              </button>`
-            : `<button class="choice blank-choice ${state.heatPicked && state.heated ? 'selected' : ''}" data-heat="yes" type="button" ${canHeat ? '' : 'disabled'}>
-                <span class="choice-copy">
-                  <span class="choice-kicker">${priceLabel(heatCost)}</span>
-                  <strong>Heat treat</strong>
-                  <span>The stone works 30% more easily and takes a brighter shine.</span>
-                </span>
-              </button>
-              <button class="choice blank-choice ${state.heatPicked && !state.heated ? 'selected' : ''}" data-heat="no" type="button">
-                <span class="choice-copy">
-                  <span class="choice-kicker">No extra cost</span>
-                  <strong>Leave it raw</strong>
-                  <span>Keep the stone as it came from the beach.</span>
-                </span>
-              </button>`
-        }
+        <button class="prep-pick ${state.blankPicked && state.blank === 'spall' ? 'selected' : ''}" data-blank="spall" type="button" aria-label="Spall" ${canSpall ? '' : 'disabled'}>
+          ${prepSpall()}
+        </button>
       </div>
     </main>
   `
@@ -794,9 +856,9 @@ function bind(): void {
   app.querySelectorAll<HTMLButtonElement>('[data-heat]').forEach((button) => {
     button.addEventListener('click', () => {
       if (!state.stoneId || STONE_PRICES[state.stoneId].heat === null) return
-      state.heated = button.dataset.heat === 'yes'
+      state.heated = !state.heated
       state.heatPicked = true
-      advanceFromPrep()
+      render()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-point]').forEach((button) => {
@@ -816,9 +878,13 @@ function bind(): void {
 }
 
 function advanceFromPrep(): void {
-  if (!state.stoneId) return
-  if (STONE_PRICES[state.stoneId].heat === null) state.heatPicked = true
-  if (state.blankPicked && state.heatPicked) state.screen = 'point'
+  if (!state.stoneId || !state.blankPicked) {
+    render()
+    return
+  }
+  if (STONE_PRICES[state.stoneId].heat === null) state.heated = false
+  state.heatPicked = true
+  state.screen = 'point'
   render()
 }
 
@@ -1659,24 +1725,40 @@ function drawAim(c: CanvasRenderingContext2D): void {
   c.stroke()
 
   const aimAngle = state.phase === 'accuracy' ? state.travel - Math.PI : motion.arrow
-  const tailX = x + Math.cos(aimAngle) * (motion.aimR + 16)
-  const tailY = y + Math.sin(aimAngle) * (motion.aimR + 16)
-  const headX = x - Math.cos(aimAngle) * (motion.aimR * 0.72)
-  const headY = y - Math.sin(aimAngle) * (motion.aimR * 0.72)
-  c.strokeStyle = 'rgba(244, 214, 150, 0.95)'
-  c.fillStyle = 'rgba(244, 214, 150, 0.95)'
+  const tailX = x + Math.cos(aimAngle) * (motion.aimR + 18)
+  const tailY = y + Math.sin(aimAngle) * (motion.aimR + 18)
+  const headX = x - Math.cos(aimAngle) * (motion.aimR * 0.55)
+  const headY = y - Math.sin(aimAngle) * (motion.aimR * 0.55)
+  c.strokeStyle = 'rgba(92, 68, 44, 0.9)'
   c.lineWidth = 3
   c.beginPath()
   c.moveTo(tailX, tailY)
   c.lineTo(headX, headY)
   c.stroke()
   const heading = Math.atan2(headY - tailY, headX - tailX)
+  c.save()
+  c.translate(headX, headY)
+  c.rotate(heading)
+  c.fillStyle = '#d8c4a4'
+  c.strokeStyle = '#5c4632'
+  c.lineWidth = 1.4
   c.beginPath()
-  c.moveTo(headX, headY)
-  c.lineTo(headX - Math.cos(heading - 0.45) * 12, headY - Math.sin(heading - 0.45) * 12)
-  c.lineTo(headX - Math.cos(heading + 0.45) * 12, headY - Math.sin(heading + 0.45) * 12)
+  c.moveTo(18, 0)
+  c.lineTo(6, -9)
+  c.lineTo(3, -4)
+  c.lineTo(-8, -7)
+  c.lineTo(-4, 0)
+  c.lineTo(-8, 7)
+  c.lineTo(3, 4)
+  c.lineTo(6, 9)
   c.closePath()
   c.fill()
+  c.stroke()
+  c.beginPath()
+  c.moveTo(14, 0)
+  c.lineTo(-1, 0)
+  c.stroke()
+  c.restore()
 
   if (state.phase === 'accuracy') {
     const ballX = x + Math.cos(aimAngle) * motion.ball

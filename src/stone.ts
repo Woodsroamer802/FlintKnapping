@@ -1,5 +1,6 @@
 import type { StoneDef, ToolDef, ToolId } from './data.ts'
 import { pointRadii, type PointId } from './points.ts'
+import { matchOutline } from './shapes.ts'
 
 export const SAMPLE_COUNT = 128
 
@@ -522,6 +523,8 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
   score: number
   title: string
   detail: string
+  payBase: number
+  styleName: string | null
 } {
   const scale = difficulty === 'expert' ? 0.75 : difficulty === 'moderate' ? 0.88 : 1
   const leftover = (massOutside(piece) / Math.max(startMass, 0.001)) * scale
@@ -532,19 +535,40 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
   const missingTools = missingRequiredTools(piece)
 
   if (freestyle) {
+    const outline = matchOutline(piece.radii)
     const worked = clamp(1 - leftover, 0, 1)
+    const keepSymmetry = !outline.style || outline.style.symmetric
     let raw =
       100 -
       (1 - worked) * 48 -
       thinMiss -
-      symmetry * 52 -
+      (keepSymmetry ? symmetry * 52 : 0) -
       flawPenalty
+    if (outline.style) raw += outline.style.bonus * (0.55 + outline.match * 0.45)
     if (missingTools > 0) raw = Math.min(raw, 96 - missingTools)
     const score = Math.round(clamp(raw, 0, 100))
+    const payBase = outline.style
+      ? Math.round(outline.style.pay * (0.78 + outline.match * 0.22))
+      : Math.max(1, Math.round((score / 100) * 18))
+    const styleName = outline.style?.name ?? null
+    const title = styleName
+      ? score >= 70
+        ? `A freestyle ${styleName}`
+        : `A rough freestyle ${styleName}`
+      : score >= 80
+        ? 'A freestyle piece'
+        : score >= 60
+          ? 'A freestyle biface'
+          : 'A freestyle blank'
+    const ready = styleName
+      ? `The outline reads as a ${styleName}. The grade follows that shape, the thickness, and how clean the scars ran.`
+      : 'No set outline matched. The grade follows the thickness, the balance of the edge, and how clean the scars ran.'
     return {
       score,
-      title: score >= 80 ? 'A freestyle point' : score >= 60 ? 'A freestyle biface' : 'A freestyle blank',
-      detail: gradeDetail(missingTools, 'No set outline. The grade follows symmetry, thickness, and how clean the scars ran.'),
+      title,
+      detail: gradeDetail(missingTools, ready),
+      payBase,
+      styleName,
     }
   }
 
@@ -563,6 +587,8 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
       score,
       title: 'A finished point',
       detail: gradeDetail(missingTools, 'The edges meet, the faces are thin, and the scars run clean.'),
+      payBase: 0,
+      styleName: null,
     }
   }
   if (score >= 74) {
@@ -570,6 +596,8 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
       score,
       title: 'A serviceable point',
       detail: 'It would hunt. A few scars still stand proud of the face.',
+      payBase: 0,
+      styleName: null,
     }
   }
   if (score >= 56) {
@@ -577,12 +605,16 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
       score,
       title: 'A rough biface',
       detail: 'The shape is there. The edges and the thickness still need work.',
+      payBase: 0,
+      styleName: null,
     }
   }
   return {
     score,
     title: 'A worked blank',
     detail: 'Stone came off, but the piece never settled into a point.',
+    payBase: 0,
+    styleName: null,
   }
 }
 

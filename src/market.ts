@@ -32,6 +32,17 @@ export const POINT_VALUES: Record<PointId | 'freestyle', number> = {
   solutrean: 72,
 }
 
+export const STONE_SALE_MARKUP: Record<StoneId, number> = {
+  quartzite: 1,
+  flint: 1.1,
+  ridge: 1.2,
+  chert: 1.35,
+  jasper: 1.55,
+  obsidian: 1.8,
+}
+
+export const FREESTYLE_PAY_CAP = POINT_VALUES.solutrean * 2
+
 export function loadShells(): number {
   try {
     const raw = localStorage.getItem(SHELL_KEY)
@@ -66,11 +77,20 @@ export function priceLabel(shells: number): string {
 
 export type Difficulty = 'easy' | 'moderate' | 'expert'
 
-export function saleValue(pointId: PointId | 'freestyle', score: number, difficulty: Difficulty = 'easy'): number {
-  const base = POINT_VALUES[pointId]
+export function saleValue(
+  pointId: PointId | 'freestyle',
+  score: number,
+  difficulty: Difficulty = 'easy',
+  stoneId: StoneId = 'quartzite',
+  freestyleBase?: number,
+): number {
+  const base = pointId === 'freestyle' ? Math.max(1, freestyleBase ?? POINT_VALUES.freestyle) : POINT_VALUES[pointId]
   const band = difficulty === 'expert' ? 0.2 : difficulty === 'moderate' ? 0.1 : 0.07
   const swing = Math.max(-1, Math.min(1, (score - 90) / 10)) * band
-  return Math.max(1, Math.round(base * (1 + swing)))
+  let price = base * (1 + swing)
+  if (pointId === 'freestyle') price = Math.min(price, FREESTYLE_PAY_CAP)
+  price *= STONE_SALE_MARKUP[stoneId]
+  return Math.max(1, Math.round(price))
 }
 
 const HEAT_STONES: Partial<Record<StoneId, Partial<StoneDef>>> = {

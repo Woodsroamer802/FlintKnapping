@@ -198,7 +198,13 @@ function queueEndAd(): void {
 
 function pointWorth(): number {
   if (!state.pointId || !state.grade) return 0
-  const base = saleValue(state.pointId, state.grade.score, state.difficulty)
+  const base = saleValue(
+    state.pointId,
+    state.grade.score,
+    state.difficulty,
+    state.stoneId ?? 'quartzite',
+    state.grade.payBase,
+  )
   if (state.breakSaved && state.difficulty === 'expert') return Math.max(1, Math.round(base * 0.75))
   return base
 }
@@ -446,6 +452,17 @@ function restoreProgress(): void {
     if (state.pointId === 'freestyle') setFreestyle(true)
     else if (state.pointId) setActivePoint(state.pointId)
     if (state.piece?.broken) state.screen = 'result'
+    if (
+      state.screen === 'result' &&
+      state.piece &&
+      !state.piece.broken &&
+      state.pointId === 'freestyle' &&
+      state.grade &&
+      !state.sold &&
+      typeof state.grade.payBase !== 'number'
+    ) {
+      state.grade = gradePiece(state.piece, state.startMass, state.difficulty)
+    }
   } catch {
     clearProgress()
   }
@@ -722,7 +739,7 @@ function pointPopup(): string {
   const named = state.pointId === 'freestyle' ? null : POINTS.find((item) => item.id === state.pointId)
   const name = named?.name ?? 'Freestyle'
   const place = named?.place ?? 'No set outline'
-  const blurb = named?.blurb ?? 'Shape the stone however you want. There is no dashed pattern to follow.'
+  const blurb = named?.blurb ?? 'Shape the stone however you want. A finished outline can be read as a teardrop, leaf, crescent, fish, bird, turtle, or bear.'
   const path =
     state.pointId === 'freestyle'
       ? 'M0 -40 C18 -28 28 -8 26 14 C24 34 12 46 0 48 C-14 46 -28 30 -26 8 C-24 -16 -14 -32 0 -40 Z'

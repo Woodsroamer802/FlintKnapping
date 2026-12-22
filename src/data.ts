@@ -15,6 +15,9 @@ export type StoneDef = {
   scar: string
   sheen: string
   gloss?: boolean
+  finish?: 'chalk' | 'matte' | 'grain' | 'waxy' | 'glass' | 'porcelain' | 'smooth'
+  flakeReach?: number
+  hingeProne?: number
 }
 
 export type ToolDef = {
@@ -49,14 +52,16 @@ export const STONES: StoneDef[] = [
     name: 'Flint',
     origin: 'Chalk country nodule',
     blurb: 'The classic knapping stone. Predictable, with a thin chalky rind still on the back.',
-    toughness: 0.52,
-    brittleness: 0.55,
-    flakeEase: 0.78,
-    body: '#6d7380',
-    bodyDark: '#3c414c',
-    cortex: '#cbb892',
-    scar: '#8b919c',
-    sheen: 'rgba(230, 226, 214, 0.18)',
+    toughness: 0.62,
+    brittleness: 0.42,
+    flakeEase: 0.7,
+    body: '#7d838c',
+    bodyDark: '#4c525c',
+    cortex: '#d8c8aa',
+    scar: '#949aa4',
+    sheen: 'rgba(230, 226, 214, 0.08)',
+    finish: 'chalk',
+    flakeReach: 1,
   },
   {
     id: 'ridge',
@@ -70,7 +75,9 @@ export const STONES: StoneDef[] = [
     bodyDark: '#454e5a',
     cortex: '#d5c4a4',
     scar: '#9aa3ae',
-    sheen: 'rgba(226, 232, 238, 0.2)',
+    sheen: 'rgba(226, 232, 238, 0.16)',
+    finish: 'matte',
+    flakeReach: 1,
   },
   {
     id: 'chert',
@@ -84,21 +91,26 @@ export const STONES: StoneDef[] = [
     bodyDark: '#8a7658',
     cortex: '#e4d3b0',
     scar: '#d7c7a8',
-    sheen: 'rgba(255, 248, 230, 0.2)',
+    sheen: 'rgba(255, 248, 230, 0.08)',
+    finish: 'matte',
+    flakeReach: 0.92,
   },
   {
     id: 'jasper',
     name: 'Jasper',
     origin: 'Iron-rich seam',
-    blurb: 'Dense red stone. It holds an edge, but a glancing blow leaves a stubborn step.',
-    toughness: 0.64,
-    brittleness: 0.48,
-    flakeEase: 0.66,
-    body: '#8d3d34',
-    bodyDark: '#5a241f',
-    cortex: '#b56a4a',
-    scar: '#a85a4c',
-    sheen: 'rgba(255, 210, 180, 0.16)',
+    blurb: 'Dense brown stone. It holds an edge, but a glancing blow leaves a stubborn hinge.',
+    toughness: 0.68,
+    brittleness: 0.46,
+    flakeEase: 0.58,
+    body: '#8a5a34',
+    bodyDark: '#54341c',
+    cortex: '#b88958',
+    scar: '#a87448',
+    sheen: 'rgba(255, 220, 180, 0.08)',
+    finish: 'matte',
+    flakeReach: 0.9,
+    hingeProne: 0.55,
   },
   {
     id: 'quartzite',
@@ -112,7 +124,9 @@ export const STONES: StoneDef[] = [
     bodyDark: '#7d6c58',
     cortex: '#d9cbb6',
     scar: '#cbbba6',
-    sheen: 'rgba(255, 255, 255, 0.22)',
+    sheen: 'rgba(255, 255, 255, 0.1)',
+    finish: 'grain',
+    flakeReach: 0.82,
   },
 ]
 

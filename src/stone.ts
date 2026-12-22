@@ -11,6 +11,7 @@ export type Scar = {
   quality: number
   tool: ToolId
   length?: number
+  reachScale?: number
 }
 
 export type BarZone = 'green' | 'yellow' | 'red'
@@ -340,7 +341,7 @@ export function applyStrike(
       }
     }
     const depth = biteFor(tool, power) * (0.7 + stone.flakeEase * 0.2) * lengthScale
-    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, travel, flakeLength)
+    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, travel, flakeLength, stone.flakeReach)
     piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
     if (over && isSnapped(piece)) {
       piece.broken = true
@@ -361,8 +362,17 @@ export function applyStrike(
   }
 
   if (powerZone === 'yellow' || lengthZone === 'yellow') {
-    const depth = biteFor(tool, power) * 0.34 * accuracy * lengthScale
-    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, travel, flakeLength)
+    const depth = biteFor(tool, power) * 0.34 * accuracy * lengthScale * (0.82 + stone.flakeEase * 0.18)
+    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, travel, flakeLength, stone.flakeReach)
+    if ((stone.hingeProne ?? 0) > 0 && Math.random() < (stone.hingeProne ?? 0)) {
+      piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
+      return {
+        kind: 'hinge',
+        title: 'Hinge fracture',
+        detail: 'The stone hinged and left a blunt step in the face.',
+        quality: accuracy * 0.35,
+      }
+    }
     if (!stepNear(piece, spot.angle)) piece.flaws.push({ angle: spot.angle, kind: 'step' })
     return {
       kind: 'short',
@@ -375,7 +385,7 @@ export function applyStrike(
   const quality = clamp(accuracy * 0.62 + 0.3, 0, 1)
   const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, power))
   const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25) * lengthScale)
-  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength)
+  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength, stone.flakeReach)
   piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
   if (quality > 0.72) piece.cleanFlakes += 1
   clearSteps(piece, spot.angle)
@@ -443,7 +453,7 @@ function expertStrike(
 
   if (miss >= 0.2) {
     const depth = biteFor(tool, power) * 0.4 * Math.max(0.25, accuracy) * lengthScale
-    removeFlake(piece, spot, tool, depth, accuracy * 0.4, powerMiss >= accuracyMiss && power > 0.5, travel, flakeLength)
+    removeFlake(piece, spot, tool, depth, accuracy * 0.4, powerMiss >= accuracyMiss && power > 0.5, travel, flakeLength, stone.flakeReach)
     if (pressure && lengthMiss >= powerMiss && lengthMiss >= accuracyMiss) {
       piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
       return {
@@ -473,7 +483,7 @@ function expertStrike(
 
   if (miss >= 0.08) {
     const depth = Math.max(0.008, Math.min(excess * 0.35, biteFor(tool, power) * 0.7) * lengthScale)
-    removeFlake(piece, spot, tool, depth, accuracy * 0.5, false, travel, flakeLength)
+    removeFlake(piece, spot, tool, depth, accuracy * 0.5, false, travel, flakeLength, stone.flakeReach)
     piece.flaws.push({ angle: spot.angle, kind: 'zone' })
     return {
       kind: 'hinge',
@@ -486,7 +496,7 @@ function expertStrike(
   const quality = clamp(accuracy * 0.62 + 0.3, 0, 1)
   const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, power))
   const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25) * lengthScale)
-  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength)
+  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength, stone.flakeReach)
   piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
   if (quality > 0.72) piece.cleanFlakes += 1
   clearSteps(piece, spot.angle)
@@ -606,8 +616,9 @@ function removeFlake(
   allowOvercut: boolean,
   travel: number,
   length?: number,
+  reachScale = 1,
 ): boolean {
-  const width = tool.scarWidth * (0.75 + quality * 0.35)
+  const width = tool.scarWidth * (0.75 + quality * 0.35) * Math.max(0.75, reachScale)
   let overcut = false
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
     const delta = angleDelta(angleAt(i), spot.angle)
@@ -630,7 +641,8 @@ function removeFlake(
     width,
     quality,
     tool: tool.id,
-    length: length === undefined ? undefined : pressureReach(length),
+    length: length === undefined ? undefined : pressureReach(length) * reachScale,
+    reachScale,
   })
   if (piece.scars.length > 48) piece.scars.shift()
   return overcut

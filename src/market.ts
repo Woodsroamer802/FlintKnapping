@@ -73,21 +73,77 @@ export function saleValue(pointId: PointId | 'freestyle', score: number, difficu
   return Math.max(1, Math.round(base * (1 + swing)))
 }
 
-const HEAT_COLORS: Partial<Record<StoneId, Pick<StoneDef, 'body' | 'bodyDark' | 'scar' | 'cortex'>>> = {
-  ridge: { body: '#c46a72', bodyDark: '#7a343c', scar: '#d4898c', cortex: '#e0b8a4' },
-  chert: { body: '#d7a090', bodyDark: '#9a5c52', scar: '#e4b4a6', cortex: '#efd0c0' },
-  jasper: { body: '#a4332c', bodyDark: '#5c1614', scar: '#c45448', cortex: '#c46a52' },
+const HEAT_STONES: Partial<Record<StoneId, Partial<StoneDef>>> = {
+  flint: {
+    body: '#4a5162',
+    bodyDark: '#262c3a',
+    scar: '#6d6780',
+    cortex: '#c4b49a',
+    toughness: 0.4,
+    brittleness: 0.8,
+    flakeEase: 0.9,
+    flakeReach: 1.38,
+    finish: 'waxy',
+    sheen: 'rgba(236, 232, 255, 0.42)',
+  },
+  ridge: {
+    body: '#c46a72',
+    bodyDark: '#7a343c',
+    scar: '#d4898c',
+    cortex: '#e0b8a4',
+    toughness: 0.42,
+    brittleness: 0.72,
+    flakeEase: 0.88,
+    flakeReach: 1.2,
+    finish: 'waxy',
+    sheen: 'rgba(255, 236, 236, 0.46)',
+  },
+  chert: {
+    body: '#9a5878',
+    bodyDark: '#5a304c',
+    scar: '#c4849a',
+    cortex: '#e0b4c4',
+    toughness: 0.46,
+    brittleness: 0.62,
+    flakeEase: 0.9,
+    flakeReach: 1.16,
+    finish: 'glass',
+    sheen: 'rgba(255, 244, 252, 0.58)',
+  },
+  jasper: {
+    body: '#9a2430',
+    bodyDark: '#4e1018',
+    scar: '#c44852',
+    cortex: '#c46a58',
+    toughness: 0.44,
+    brittleness: 0.58,
+    flakeEase: 0.9,
+    flakeReach: 1.18,
+    hingeProne: 0,
+    finish: 'porcelain',
+    sheen: 'rgba(255, 236, 232, 0.55)',
+  },
+  quartzite: {
+    body: '#c48478',
+    bodyDark: '#7e4a44',
+    scar: '#d4a098',
+    cortex: '#e0b8ae',
+    toughness: 0.52,
+    brittleness: 0.5,
+    flakeEase: 0.82,
+    flakeReach: 1.12,
+    finish: 'smooth',
+    sheen: 'rgba(255, 240, 236, 0.4)',
+  },
 }
 
 export function heatTreat(stone: StoneDef): StoneDef {
   if (stone.id === 'obsidian') return stone
-  const shifted = HEAT_COLORS[stone.id]
+  const heated = HEAT_STONES[stone.id]
+  if (!heated) return stone
   return {
     ...stone,
-    ...(shifted ?? {}),
-    toughness: stone.toughness * 0.7,
-    flakeEase: Math.min(0.99, stone.flakeEase * 1.3),
-    sheen: 'rgba(255, 252, 246, 0.62)',
+    ...heated,
     gloss: true,
   }
 }

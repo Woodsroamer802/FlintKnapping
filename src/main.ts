@@ -550,11 +550,11 @@ function stoneRock(id: StoneId): string {
   }
   if (id === 'jasper') {
     return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
-      <path d="M18 74 L16 42 L34 18 L64 10 L96 16 L114 40 L110 74 L88 104 L50 110 L26 94 Z" fill="#6a241e"/>
-      <path d="M34 18 L64 10 L96 16 L86 44 L52 48 L24 36 Z" fill="#b4483a"/>
-      <path d="M24 36 L52 48 L46 78 L20 68 Z" fill="#8d342c"/>
-      <path d="M52 48 L86 44 L92 74 L56 84 Z" fill="#93362c"/>
-      <path d="M48 24 L72 18" stroke="#f0c2b4" stroke-width="2.4" opacity="0.55"/>
+      <path d="M18 74 L16 42 L34 18 L64 10 L96 16 L114 40 L110 74 L88 104 L50 110 L26 94 Z" fill="#5a381c"/>
+      <path d="M34 18 L64 10 L96 16 L86 44 L52 48 L24 36 Z" fill="#b88958"/>
+      <path d="M24 36 L52 48 L46 78 L20 68 Z" fill="#8a5a34"/>
+      <path d="M52 48 L86 44 L92 74 L56 84 Z" fill="#7a4c2a"/>
+      <path d="M48 24 L72 18" stroke="#f0d2b4" stroke-width="2.4" opacity="0.45"/>
     </svg>`
   }
   return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
@@ -788,31 +788,59 @@ function woodlandScene(): string {
   `
 }
 
+function prepLook(): StoneDef | null {
+  return state.stoneId ? stone() : null
+}
+
+function prepFinish(def: StoneDef | null): string {
+  if (!def) return ''
+  if (def.finish === 'grain') {
+    return `<g opacity="0.55">${Array.from({ length: 18 }, (_, i) => {
+      const x = 48 + ((i * 17) % 48)
+      const y = 46 + ((i * 13) % 46)
+      return `<circle cx="${x}" cy="${y}" r="${1.1 + (i % 3) * 0.4}" fill="${i % 2 ? '#fff8ec' : def.bodyDark}"/>`
+    }).join('')}</g>`
+  }
+  if (def.finish === 'chalk') {
+    return `<g opacity="0.45">${Array.from({ length: 12 }, (_, i) => {
+      const x = 50 + ((i * 19) % 46)
+      const y = 48 + ((i * 11) % 44)
+      return `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.4" fill="#f3ecdc"/>`
+    }).join('')}</g>`
+  }
+  if (def.gloss) {
+    return `<ellipse cx="60" cy="56" rx="14" ry="8" fill="#fff" opacity="${def.finish === 'glass' || def.finish === 'porcelain' ? 0.55 : 0.34}"/>`
+  }
+  return ''
+}
+
 function prepCobble(): string {
-  const stone = state.stoneId ? stoneById(state.stoneId) : null
-  const body = stone?.body ?? '#8a8074'
-  const dark = stone?.bodyDark ?? '#4e4840'
-  const cortex = stone?.cortex ?? '#cbb892'
+  const look = prepLook()
+  const body = look?.body ?? '#8a8074'
+  const dark = look?.bodyDark ?? '#4e4840'
+  const cortex = look?.cortex ?? '#cbb892'
   return `<svg class="prep-stone" viewBox="0 0 140 140" aria-hidden="true">
     <ellipse cx="72" cy="116" rx="40" ry="8" fill="rgba(20,16,10,0.32)"/>
     <circle cx="72" cy="72" r="46" fill="${dark}"/>
     <circle cx="72" cy="70" r="38" fill="${body}"/>
     <path d="M42 52 C52 34 78 28 96 40 C82 34 62 38 52 52 Z" fill="${cortex}"/>
+    ${prepFinish(look)}
     <path d="M48 78 C60 68 82 70 94 82" fill="none" stroke="${dark}" stroke-width="2.2" opacity="0.4"/>
     <path d="M58 58 C66 52 78 54 84 62" fill="none" stroke="${cortex}" stroke-width="3" opacity="0.7"/>
   </svg>`
 }
 
 function prepSpall(): string {
-  const stone = state.stoneId ? stoneById(state.stoneId) : null
-  const body = stone?.body ?? '#8a8074'
-  const dark = stone?.bodyDark ?? '#4e4840'
-  const cortex = stone?.cortex ?? '#cbb892'
+  const look = prepLook()
+  const body = look?.body ?? '#8a8074'
+  const dark = look?.bodyDark ?? '#4e4840'
+  const cortex = look?.cortex ?? '#cbb892'
   return `<svg class="prep-stone spall-stone" viewBox="0 0 140 140" aria-hidden="true">
     <ellipse cx="72" cy="108" rx="50" ry="7" fill="rgba(20,16,10,0.28)"/>
     <path d="M16 86 L28 58 L52 40 L86 34 L112 46 L124 68 L108 92 L72 104 L34 98 Z" fill="${dark}"/>
     <path d="M30 82 L40 60 L60 46 L88 42 L108 52 L114 68 L100 86 L70 94 L40 90 Z" fill="${body}"/>
     <path d="M58 44 L92 40 L104 50 L70 54 Z" fill="${cortex}"/>
+    ${prepFinish(look)}
     <path d="M46 70 C62 60 86 62 102 74" fill="none" stroke="${dark}" stroke-width="1.8" opacity="0.45"/>
     <path d="M36 78 L52 88" stroke="#efe4cc" stroke-width="1.4" opacity="0.55"/>
   </svg>`
@@ -1832,7 +1860,8 @@ function drawPiece(
   drawCortex(c, current, def)
   drawScars(c, current, def)
   drawSheen(c, def)
-  if (def.id === 'quartzite') drawGrain(c)
+  if (def.finish === 'grain') drawGrain(c)
+  if (def.finish === 'chalk') drawChalk(c)
   c.restore()
 
   c.lineWidth = 0.018
@@ -1888,11 +1917,12 @@ function drawCortex(c: CanvasRenderingContext2D, current: StonePiece, def: Stone
 }
 
 function scarReach(scar: Scar): number {
+  const scale = scar.reachScale ?? 1
   if (scar.length !== undefined) return scar.length
-  if (scar.tool === 'hammerstone') return Math.max(0.14, scar.depth * 1.7 + 0.1)
-  if (scar.tool === 'billet') return Math.max(0.22, scar.depth * 3.5 + 0.16)
-  if (scar.tool === 'bopper') return Math.max(0.18, scar.depth * 2.7 + 0.13)
-  return Math.max(0.16, scar.depth * 2.4 + 0.12)
+  if (scar.tool === 'hammerstone') return Math.max(0.14, scar.depth * 1.7 + 0.1) * scale
+  if (scar.tool === 'billet') return Math.max(0.22, scar.depth * 3.5 + 0.16) * scale
+  if (scar.tool === 'bopper') return Math.max(0.18, scar.depth * 2.7 + 0.13) * scale
+  return Math.max(0.16, scar.depth * 2.4 + 0.12) * scale
 }
 
 function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneDef): void {
@@ -2040,20 +2070,34 @@ function drawSheen(c: CanvasRenderingContext2D, def: StoneDef): void {
   c.fillStyle = sheen
   c.fillRect(-1.4, -1.4, 2.8, 2.8)
   if (!def.gloss) return
-  const gloss = c.createRadialGradient(-0.34, -0.4, 0.01, -0.28, -0.32, 0.42)
-  gloss.addColorStop(0, 'rgba(255, 255, 255, 0.72)')
+  const sharp = def.finish === 'glass' || def.finish === 'porcelain'
+  const gloss = c.createRadialGradient(-0.34, -0.4, 0.01, -0.28, -0.32, sharp ? 0.34 : 0.5)
+  gloss.addColorStop(0, sharp ? 'rgba(255, 255, 255, 0.86)' : 'rgba(255, 255, 255, 0.58)')
   gloss.addColorStop(0.45, 'rgba(255, 248, 236, 0.22)')
   gloss.addColorStop(1, 'rgba(255,255,255,0)')
   c.fillStyle = gloss
   c.fillRect(-1.4, -1.4, 2.8, 2.8)
 }
 
+function drawChalk(c: CanvasRenderingContext2D): void {
+  c.fillStyle = 'rgba(244, 238, 226, 0.28)'
+  for (let i = 0; i < 46; i += 1) {
+    const x = Math.sin(i * 9.4) * 0.78
+    const y = Math.cos(i * 6.1) * 0.82
+    c.beginPath()
+    c.ellipse(x, y, 0.028 + (i % 3) * 0.008, 0.016, i, 0, Math.PI * 2)
+    c.fill()
+  }
+}
+
 function drawGrain(c: CanvasRenderingContext2D): void {
-  c.fillStyle = 'rgba(255,255,255,0.08)'
-  for (let i = 0; i < 40; i += 1) {
-    const x = Math.sin(i * 12.2) * 0.7
-    const y = Math.cos(i * 7.7) * 0.8
-    c.fillRect(x, y, 0.02, 0.015)
+  for (let i = 0; i < 90; i += 1) {
+    const x = Math.sin(i * 12.2) * 0.82
+    const y = Math.cos(i * 7.7) * 0.86
+    c.fillStyle = i % 2 ? 'rgba(255, 248, 236, 0.28)' : 'rgba(90, 70, 52, 0.22)'
+    c.beginPath()
+    c.arc(x, y, 0.012 + (i % 4) * 0.005, 0, Math.PI * 2)
+    c.fill()
   }
 }
 

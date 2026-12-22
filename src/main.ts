@@ -110,6 +110,7 @@ const state = {
   settingsOpen: false,
   breakSaved: false,
   ad: null as null | 'interstitial' | 'double' | 'save',
+  adNote: '',
   saveWarn: false,
   pointInfo: false,
   stoneInfo: false,
@@ -209,9 +210,36 @@ function pointWorth(): number {
   return base
 }
 
+type NativeAds = { postMessage: (message: unknown) => void }
+
+let nativeAdPending = false
+
+function nativeAds(): NativeAds | null {
+  const host = window as Window & { webkit?: { messageHandlers?: { flintAds?: NativeAds } } }
+  return host.webkit?.messageHandlers?.flintAds ?? null
+}
+
+function syncNativeAds(): void {
+  const ads = nativeAds()
+  if (!ads) return
+  document.body.classList.add('native-ads')
+  ads.postMessage({ banner: state.screen !== 'play' })
+  if (state.ad && !state.saveWarn && !nativeAdPending) {
+    nativeAdPending = true
+    ads.postMessage({ show: state.ad })
+  }
+}
+
+function clearInterstitialClock(): void {
+  playMs = 0
+  adDueMs = nextAdDue()
+  writeNumber(PLAY_MS_KEY, playMs)
+  writeNumber(AD_DUE_KEY, adDueMs)
+}
+
 function pageChrome(): string {
   const banner =
-    state.screen === 'play'
+    state.screen === 'play' || nativeAds()
       ? ''
       : `<aside class="ad-banner" aria-label="Test ad"><span>Test ad</span></aside>`
   const settings = state.settingsOpen
@@ -236,7 +264,8 @@ function pageChrome(): string {
         </div>
       </div>`
     : ''
-  const ad = state.ad
+  const note = state.adNote ? `<p class="ad-note">${state.adNote}</p>` : ''
+  const ad = state.ad && !nativeAds()
     ? `<div class="ad-overlay" role="dialog" aria-label="Test ad">
         <div class="test-ad">
           <p class="ad-kicker">Test ad</p>
@@ -258,7 +287,7 @@ function pageChrome(): string {
         </div>
       </div>`
     : ''
-  return `${banner}${settings}${warn}${ad}`
+  return `${banner}${settings}${warn}${ad}${note}`
 }
 
 function tripCost(): number {
@@ -338,6 +367,7 @@ function render(): void {
   bind()
   document.body.dataset.screen = state.screen
   document.body.dataset.ad = state.screen === 'play' ? 'off' : 'banner'
+  syncNativeAds()
   if (state.screen === 'play' || state.screen === 'result') mountCanvas()
   window.scrollTo(0, 0)
   saveProgress()
@@ -1336,6 +1366,7 @@ function onAction(action: string): void {
   }
   if (action === 'offer-double' && state.piece && state.grade && !state.piece.broken && !state.sold && !state.breakSaved) {
     state.ad = 'double'
+    state.adNote = ''
     render()
     return
   }
@@ -1346,12 +1377,14 @@ function onAction(action: string): void {
       return
     }
     state.ad = 'save'
+    state.adNote = ''
     render()
     return
   }
   if (action === 'confirm-save' && state.piece?.broken) {
     state.saveWarn = false
     state.ad = 'save'
+    state.adNote = ''
     render()
     return
   }
@@ -1367,10 +1400,7 @@ function onAction(action: string): void {
   }
   if (action === 'close-ad' && state.ad === 'interstitial') {
     state.ad = null
-    playMs = 0
-    adDueMs = nextAdDue()
-    writeNumber(PLAY_MS_KEY, playMs)
-    writeNumber(AD_DUE_KEY, adDueMs)
+    clearInterstitialClock()
     render()
     return
   }
@@ -2354,6 +2384,51 @@ document.addEventListener('visibilitychange', () => {
   flushPlayClock()
   if (document.visibilityState === 'hidden') saveProgress()
 })
+
+window.flintBannerHeight = (height: number) => {
+  const slot = Math.max(0, Math.round(height))
+  document.documentElement.style.setProperty('--ad-banner', `${slot}px`)
+}
+
+window.flintAdEvent = (event: string, kind: string) => {
+  nativeAdPending = false
+  if (event === 'earned' && kind === 'double' && state.piece && state.grade && !state.sold && !state.breakSaved && state.pointId) {
+    state.shells += pointWorth() * 2
+    state.sold = true
+    state.ad = null
+    state.adNote = ''
+    saveShells(state.shells)
+    render()
+    return
+  }
+  if (event === 'earned' && kind === 'save' && state.piece?.broken) {
+    state.piece.broken = false
+    state.breakSaved = true
+    state.ad = null
+    state.adNote = ''
+    state.screen = 'play'
+    state.phase = 'place'
+    state.spot = null
+    render()
+    return
+  }
+  if (event !== 'closed' && event !== 'failed') return
+  if (state.ad === 'interstitial' || kind === 'interstitial') {
+    state.ad = null
+    clearInterstitialClock()
+  } else if (state.ad) {
+    state.ad = null
+  }
+  state.adNote = event === 'failed' ? 'The test ad could not load. You can try again.' : ''
+  render()
+}
+
+declare global {
+  interface Window {
+    flintBannerHeight?: (height: number) => void
+    flintAdEvent?: (event: string, kind: string) => void
+  }
+}
 
 restoreProgress()
 render()

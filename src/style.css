@@ -831,20 +831,20 @@ body[data-screen="blank"] .purse {
 }
 
 body[data-ad="banner"] .footer-actions {
-  bottom: calc(15px + env(safe-area-inset-bottom));
+  bottom: var(--ad-banner, calc(15px + env(safe-area-inset-bottom)));
   padding-bottom: 12px;
 }
 
 body[data-ad="banner"] .shell {
-  padding-bottom: calc(49px + env(safe-area-inset-bottom));
+  padding-bottom: calc(34px + var(--ad-banner, calc(15px + env(safe-area-inset-bottom))));
 }
 
 body[data-ad="banner"] .point-pop {
-  bottom: calc(31px + env(safe-area-inset-bottom));
+  bottom: calc(16px + var(--ad-banner, calc(15px + env(safe-area-inset-bottom))));
 }
 
 body[data-ad="banner"] .stone-pop {
-  max-height: calc(100dvh - 53px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 38px - var(--ad-banner, calc(15px + env(safe-area-inset-bottom))));
 }
 
 .top-end {
@@ -1012,6 +1012,17 @@ body[data-screen="stone"] .settings-btn {
 }
 
 .test-ad p { margin: 0; }
+
+.ad-note {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(8px + var(--ad-banner, calc(15px + env(safe-area-inset-bottom))));
+  z-index: 7;
+  margin: 0;
+  text-align: center;
+  color: #e08a45;
+}
 
 .play-shell {
   position: relative;

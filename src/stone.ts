@@ -39,6 +39,7 @@ export type StonePiece = {
   cleanFlakes: number
   broken: boolean
   breakAngle: number
+  toolsUsed: ToolId[]
 }
 
 export type StrikeSpot = {
@@ -119,18 +120,42 @@ export function createPiece(seed: number): StonePiece {
 }
 
 export function createSpall(seed: number): StonePiece {
+  const shape = Math.abs(Math.floor(seed)) % 5
   const radii: number[] = []
   const original: number[] = []
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
     const angle = angleAt(i)
-    const wobble =
-      0.018 * Math.sin(angle * 4 + seed) +
-      0.01 * Math.cos(angle * 7 - seed * 0.6)
-    const radius = targetRadius(angle) + 0.15 + wobble
+    const target = Math.max(0.08, targetRadius(angle))
+    const raw = target * spallScale(shape, angle, seed)
+    const radius = clamp(raw, target + 0.035, target * 1.5)
     radii.push(radius)
     original.push(radius)
   }
   return blankPiece(radii, original, 0.72)
+}
+
+function spallScale(shape: number, angle: number, seed: number): number {
+  const wobble = 0.04 * Math.sin(angle * 5 + seed) + 0.025 * Math.cos(angle * 3 - seed * 0.4)
+  if (shape === 0) {
+    // Broad oval flake with one flattened side.
+    const flat = Math.cos(angle - 0.35) > 0.55 ? -0.16 : 0.08
+    return 1.28 + 0.16 * Math.cos(angle * 2 + 0.4) + flat + wobble
+  }
+  if (shape === 1) {
+    // Long blade flake, wide at the ends and pinched at the sides.
+    return 1.16 + 0.3 * Math.abs(Math.cos(angle)) - 0.04 * Math.abs(Math.sin(angle)) + wobble
+  }
+  if (shape === 2) {
+    // Three-cornered flake with a heavy butt.
+    const corner = Math.cos(angle * 3 - 0.5)
+    return 1.26 + corner * 0.18 + Math.max(0, Math.sin(angle)) * 0.08 + wobble
+  }
+  if (shape === 3) {
+    // Curved flake, full on one edge and close on the other.
+    return 1.28 + 0.2 * Math.sin(angle - 0.8) + 0.08 * Math.cos(angle * 2) + wobble
+  }
+  // Lumpy flake with uneven shoulders.
+  return 1.26 + 0.18 * Math.sin(angle * 2 + 0.6) + 0.1 * Math.cos(angle * 3.2) + wobble
 }
 
 function blankPiece(radii: number[], original: number[], thickness: number): StonePiece {
@@ -144,6 +169,7 @@ function blankPiece(radii: number[], original: number[], thickness: number): Sto
     cleanFlakes: 0,
     broken: false,
     breakAngle: 0,
+    toolsUsed: [],
   }
 }
 
@@ -218,8 +244,12 @@ export function hitZoneScale(piece: StonePiece, angle: number): number {
 export function barBands(stepped: boolean, difficulty: Difficulty = 'easy', zoneScale = 1): BarBands {
   let green = stepped ? 0.15 : 0.25
   let red = 0.1
+  if (difficulty === 'easy') {
+    green *= 0.8
+    red *= 2
+  }
   if (difficulty === 'moderate') {
-    green *= 0.7
+    green *= 0.7 * 0.85
     red *= 2
   }
   green *= zoneScale
@@ -272,6 +302,8 @@ export function applyStrike(
   progress = 0,
 ): StrikeResult {
   piece.strikes += 1
+  if (!piece.toolsUsed) piece.toolsUsed = []
+  if (!piece.toolsUsed.includes(tool.id)) piece.toolsUsed.push(tool.id)
   const excess = excessAt(piece, spot.index)
   const pressure = tool.id === 'flaker' && length !== undefined
   const flakeLength = pressure ? clamp(length ?? 0.5, 0, 1) : undefined
@@ -484,41 +516,43 @@ export function gradePiece(piece: StonePiece, startMass: number): {
   const leftover = massOutside(piece) / Math.max(startMass, 0.001)
   const overcut = massOvercut(piece)
   const symmetry = symmetryError(piece)
-  const flawPenalty = piece.flaws.length * 2.4
-  const thinBonus = (1 - piece.thickness) * 18
+  const flawPenalty = piece.flaws.length * 5.2
+  const thinMiss = Math.max(0, piece.thickness - 0.24) * 46
+  const used = toolsUsed(piece)
+  const missingTools = 4 - used
 
   if (freestyle) {
     const worked = clamp(1 - leftover, 0, 1)
-    const raw =
-      22 +
-      worked * 34 +
-      thinBonus +
-      Math.min(12, piece.cleanFlakes * 0.45) -
-      symmetry * 34 -
+    let raw =
+      100 -
+      (1 - worked) * 48 -
+      thinMiss -
+      symmetry * 52 -
       flawPenalty
+    if (missingTools > 0) raw = Math.min(raw, 96 - missingTools)
     const score = Math.round(clamp(raw, 0, 100))
     return {
       score,
       title: score >= 80 ? 'A freestyle point' : score >= 60 ? 'A freestyle biface' : 'A freestyle blank',
-      detail: 'No set outline. The grade follows symmetry, thickness, and how clean the scars ran.',
+      detail: gradeDetail(missingTools, 'No set outline. The grade follows symmetry, thickness, and how clean the scars ran.'),
     }
   }
 
-  const raw =
+  let raw =
     100 -
-    leftover * 70 -
-    overcut * 38 -
-    symmetry * 26 -
-    flawPenalty +
-    thinBonus +
-    Math.min(8, piece.cleanFlakes * 0.35)
+    leftover * 118 -
+    overcut * 64 -
+    symmetry * 46 -
+    flawPenalty -
+    thinMiss
+  if (missingTools > 0) raw = Math.min(raw, 96 - missingTools)
   const score = Math.round(clamp(raw, 0, 100))
 
   if (score >= 88) {
     return {
       score,
       title: 'A finished point',
-      detail: 'The edges meet, the faces are thin, and the scars run clean.',
+      detail: gradeDetail(missingTools, 'The edges meet, the faces are thin, and the scars run clean.'),
     }
   }
   if (score >= 74) {
@@ -540,6 +574,17 @@ export function gradePiece(piece: StonePiece, startMass: number): {
     title: 'A worked blank',
     detail: 'Stone came off, but the piece never settled into a point.',
   }
+}
+
+function toolsUsed(piece: StonePiece): number {
+  const used = new Set(piece.toolsUsed ?? [])
+  for (const scar of piece.scars) used.add(scar.tool)
+  return used.size
+}
+
+function gradeDetail(missingTools: number, ready: string): string {
+  if (missingTools <= 0) return ready
+  return `${ready} A perfect score needs the hammerstone, both boppers, and the antler tine.`
 }
 
 export function symmetryError(piece: StonePiece): number {

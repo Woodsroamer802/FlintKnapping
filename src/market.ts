@@ -10,25 +10,26 @@ export type StonePrice = {
 }
 
 export const STONE_PRICES: Record<StoneId, StonePrice> = {
-  quartzite: { stone: 0, heat: 8, spall: 10 },
-  flint: { stone: 5, heat: 8, spall: 12 },
-  chert: { stone: 12, heat: 10, spall: 15 },
-  jasper: { stone: 20, heat: 12, spall: 18 },
-  obsidian: { stone: 35, heat: null, spall: 25 },
+  quartzite: { stone: 0, heat: 16, spall: 20 },
+  flint: { stone: 10, heat: 16, spall: 24 },
+  ridge: { stone: 16, heat: 18, spall: 26 },
+  chert: { stone: 24, heat: 20, spall: 30 },
+  jasper: { stone: 40, heat: 24, spall: 36 },
+  obsidian: { stone: 70, heat: null, spall: 50 },
 }
 
 export const POINT_VALUES: Record<PointId | 'freestyle', number> = {
-  freestyle: 12,
-  mousterian: 18,
-  levallois: 22,
-  stillbay: 30,
-  aterian: 36,
-  clovis: 42,
-  dalton: 50,
-  folsom: 58,
-  fishtail: 68,
-  cahokia: 75,
-  solutrean: 85,
+  freestyle: 10,
+  mousterian: 15,
+  levallois: 19,
+  stillbay: 26,
+  aterian: 31,
+  clovis: 36,
+  dalton: 43,
+  folsom: 49,
+  fishtail: 58,
+  cahokia: 64,
+  solutrean: 72,
 }
 
 export function loadShells(): number {
@@ -72,20 +73,21 @@ export function saleValue(pointId: PointId | 'freestyle', score: number, difficu
   return Math.max(1, Math.round(base * (1 + swing)))
 }
 
-export function heatTreat(stone: StoneDef): StoneDef {
-  if (stone.id === 'obsidian') return stone
-  return {
-    ...stone,
-    toughness: stone.toughness * 0.7,
-    flakeEase: Math.min(0.99, stone.flakeEase * 1.3),
-    sheen: brighterSheen(stone.sheen),
-  }
+const HEAT_COLORS: Partial<Record<StoneId, Pick<StoneDef, 'body' | 'bodyDark' | 'scar' | 'cortex'>>> = {
+  ridge: { body: '#c46a72', bodyDark: '#7a343c', scar: '#d4898c', cortex: '#e0b8a4' },
+  chert: { body: '#d7a090', bodyDark: '#9a5c52', scar: '#e4b4a6', cortex: '#efd0c0' },
+  jasper: { body: '#a4332c', bodyDark: '#5c1614', scar: '#c45448', cortex: '#c46a52' },
 }
 
-function brighterSheen(sheen: string): string {
-  const match = sheen.match(/rgba?\(([^)]+)\)/)
-  if (!match) return 'rgba(255, 255, 255, 0.55)'
-  const parts = match[1].split(',').map((part) => part.trim())
-  const alpha = Math.min(0.72, (Number(parts[3] ?? 0.2) || 0.2) + 0.34)
-  return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`
+export function heatTreat(stone: StoneDef): StoneDef {
+  if (stone.id === 'obsidian') return stone
+  const shifted = HEAT_COLORS[stone.id]
+  return {
+    ...stone,
+    ...(shifted ?? {}),
+    toughness: stone.toughness * 0.7,
+    flakeEase: Math.min(0.99, stone.flakeEase * 1.3),
+    sheen: 'rgba(255, 252, 246, 0.62)',
+    gloss: true,
+  }
 }

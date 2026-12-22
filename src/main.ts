@@ -283,8 +283,16 @@ function pace(): number {
   return state.difficulty === 'moderate' ? 1.15 : 1
 }
 
+function ballPace(): number {
+  return state.difficulty === 'expert' ? pace() : pace() * 0.75
+}
+
+function barPace(): number {
+  return state.difficulty === 'expert' ? pace() : pace() * 1.15
+}
+
 function dotSpeed(): number {
-  const speed = (150 + progress() * 340) * 0.8 * pace()
+  const speed = (150 + progress() * 340) * 0.8 * ballPace()
   return state.toolId === 'flaker' ? speed * 0.7 : speed
 }
 
@@ -401,7 +409,7 @@ function restoreProgress(): void {
     const screen = saved.screen
     if (screen !== 'point' && screen !== 'blank' && screen !== 'tool' && screen !== 'diff' && screen !== 'play' && screen !== 'result') return
     const stoneId = saved.stoneId
-    if (stoneId !== 'obsidian' && stoneId !== 'flint' && stoneId !== 'chert' && stoneId !== 'jasper' && stoneId !== 'quartzite') return
+    if (stoneId !== 'obsidian' && stoneId !== 'flint' && stoneId !== 'ridge' && stoneId !== 'chert' && stoneId !== 'jasper' && stoneId !== 'quartzite') return
     const pointId = saved.pointId
     const knownPoint = pointId === 'freestyle' || POINTS.some((item) => item.id === pointId)
     if (screen !== 'point' && screen !== 'blank' && !knownPoint) return
@@ -519,6 +527,16 @@ function stoneRock(id: StoneId): string {
       <path d="M16 70 L22 38 L40 18 L48 34 L36 58 L34 86 L26 94 Z" fill="#ead8b4"/>
       <path d="M28 42 L40 28" stroke="#fff6e4" stroke-width="3" opacity="0.75"/>
       <path d="M70 78 L96 70 L90 96" fill="none" stroke="#2a3038" stroke-width="3" opacity="0.4"/>
+    </svg>`
+  }
+  if (id === 'ridge') {
+    return `<svg class="rock-art" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M18 72 L16 40 L34 16 L66 10 L98 18 L114 44 L108 76 L86 104 L48 110 L24 92 Z" fill="#4d5662"/>
+      <path d="M34 16 L66 10 L98 18 L88 44 L52 48 L24 34 Z" fill="#8d97a4"/>
+      <path d="M24 34 L52 48 L46 78 L20 68 Z" fill="#6d7886"/>
+      <path d="M52 48 L88 44 L94 74 L56 84 Z" fill="#5c6774"/>
+      <path d="M18 72 L16 40 L34 16 L40 36 L30 62 L28 88 L24 92 Z" fill="#e4d3b4"/>
+      <path d="M46 26 L72 20" stroke="#e7eef4" stroke-width="2.6" opacity="0.7"/>
     </svg>`
   }
   if (id === 'chert') {
@@ -873,8 +891,8 @@ function toolPopup(): string {
 
 function difficultyView(): string {
   const tiers: Array<[Difficulty, string, string]> = [
-    ['easy', 'Easy', 'The bench as it is now.'],
-    ['moderate', 'Moderate', 'Faster timing. Green 30% smaller, red doubled.'],
+    ['easy', 'Easy', 'Red doubled, green 20% smaller. Ball slower, bar faster.'],
+    ['moderate', 'Moderate', 'Faster timing. Green smaller again, red doubled.'],
     ['expert', 'Expert', 'No center dot. Tapered bar, no marked aim.'],
   ]
   return `
@@ -1590,7 +1608,7 @@ function update(dt: number): void {
   }
 
   if (state.screen === 'play' && (state.phase === 'power' || state.phase === 'length')) {
-    motion.slider += motion.sliderDir * (state.phase === 'length' ? 0.58 : 0.72) * pace() * dt
+    motion.slider += motion.sliderDir * (state.phase === 'length' ? 0.58 : 0.72) * barPace() * dt
     if (motion.slider >= 1) {
       motion.slider = 1
       motion.sliderDir = -1
@@ -2020,6 +2038,13 @@ function drawSheen(c: CanvasRenderingContext2D, def: StoneDef): void {
   sheen.addColorStop(0, def.sheen)
   sheen.addColorStop(1, 'rgba(255,255,255,0)')
   c.fillStyle = sheen
+  c.fillRect(-1.4, -1.4, 2.8, 2.8)
+  if (!def.gloss) return
+  const gloss = c.createRadialGradient(-0.34, -0.4, 0.01, -0.28, -0.32, 0.42)
+  gloss.addColorStop(0, 'rgba(255, 255, 255, 0.72)')
+  gloss.addColorStop(0.45, 'rgba(255, 248, 236, 0.22)')
+  gloss.addColorStop(1, 'rgba(255,255,255,0)')
+  c.fillStyle = gloss
   c.fillRect(-1.4, -1.4, 2.8, 2.8)
 }
 

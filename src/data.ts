@@ -1,4 +1,4 @@
-export type StoneId = 'obsidian' | 'flint' | 'chert' | 'jasper' | 'quartzite'
+export type StoneId = 'obsidian' | 'flint' | 'ridge' | 'chert' | 'jasper' | 'quartzite'
 export type ToolId = 'hammerstone' | 'billet' | 'bopper' | 'flaker'
 
 export type StoneDef = {
@@ -14,6 +14,7 @@ export type StoneDef = {
   cortex: string
   scar: string
   sheen: string
+  gloss?: boolean
 }
 
 export type ToolDef = {
@@ -56,6 +57,20 @@ export const STONES: StoneDef[] = [
     cortex: '#cbb892',
     scar: '#8b919c',
     sheen: 'rgba(230, 226, 214, 0.18)',
+  },
+  {
+    id: 'ridge',
+    name: 'Flint Ridge chert',
+    origin: 'Ohio Flint Ridge',
+    blurb: 'Gray-blue flint from the ridge. Heat brings out a pink face and a brighter edge.',
+    toughness: 0.58,
+    brittleness: 0.5,
+    flakeEase: 0.74,
+    body: '#7d8794',
+    bodyDark: '#454e5a',
+    cortex: '#d5c4a4',
+    scar: '#9aa3ae',
+    sheen: 'rgba(226, 232, 238, 0.2)',
   },
   {
     id: 'chert',

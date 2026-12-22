@@ -1,11 +1,11 @@
 :root {
-  color: #f6efe4;
+  color: #e08a45;
   background: #1c1611;
-  font-family: "Nunito Sans", "Segoe UI", sans-serif;
+  font-family: "Walter Turncoat", "Segoe Print", cursive;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #f6efe4;
-  --muted: #d2c3ae;
+  --ink: #e39a55;
+  --muted: #c9844a;
   --line: rgba(246, 239, 228, 0.14);
   --panel: #2a2118;
   --ember: #d06a32;
@@ -37,7 +37,13 @@ body {
   background: transparent;
 }
 
-button, canvas { font: inherit; }
+button, canvas, input { font: inherit; }
+
+body, button, input, h1, h2, p, label, span {
+  text-shadow:
+    0.7px 0.8px 0 rgba(78, 28, 8, 0.42),
+    -0.35px -0.3px 0 rgba(255, 196, 132, 0.28);
+}
 
 button {
   cursor: pointer;
@@ -77,13 +83,13 @@ button {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.75rem;
-  color: #e0b089;
+  color: #d97838;
 }
 
 h1 {
   margin: 0 0 12px;
-  font-family: Fraunces, Palatino, serif;
-  font-weight: 700;
+  font-family: "Walter Turncoat", "Segoe Print", cursive;
+  font-weight: 400;
   font-size: clamp(2rem, 5vw, 3.4rem);
   line-height: 1.05;
 }
@@ -186,7 +192,7 @@ h1 {
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #e0b089 !important;
+  color: #d97838 !important;
 }
 
 .swatch, .tool-mark, .point-preview {
@@ -335,11 +341,13 @@ body[data-screen="stone"] h1,
 body[data-screen="stone"] .lede,
 body[data-screen="stone"] .eyebrow,
 body[data-screen="stone"] .purse {
-  color: #2c241c;
-  text-shadow: 0 1px 0 rgba(255, 248, 236, 0.8);
+  color: #8a3d16;
+  text-shadow:
+    0.7px 0.8px 0 rgba(255, 232, 196, 0.7),
+    -0.3px -0.2px 0 rgba(120, 42, 12, 0.35);
 }
 
-body[data-screen="stone"] .lede { color: #3d342b; }
+body[data-screen="stone"] .lede { color: #9a4a1c; }
 
 .quarry-head {
   max-width: 46rem;
@@ -625,8 +633,10 @@ html:has(body[data-screen="blank"]) {
 }
 
 body[data-screen="blank"] .purse {
-  color: #2c241c;
-  text-shadow: 0 1px 0 rgba(255, 248, 236, 0.7);
+  color: #8a3d16;
+  text-shadow:
+    0.7px 0.8px 0 rgba(255, 232, 196, 0.7),
+    -0.3px -0.2px 0 rgba(120, 42, 12, 0.35);
 }
 
 .point-pop {
@@ -639,7 +649,7 @@ body[data-screen="blank"] .purse {
   padding: 18px 18px 14px;
   border-radius: 22px;
   background: #f6efe4;
-  color: #2c241c;
+  color: #8a3d16;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   text-align: center;
 }
@@ -651,13 +661,13 @@ body[data-screen="blank"] .purse {
 
 .point-pop h2 {
   margin: 4px 0 8px;
-  font-family: Fraunces, Palatino, serif;
+  font-family: "Walter Turncoat", "Segoe Print", cursive;
   font-size: 1.6rem;
 }
 
 .point-pop p {
   margin: 0;
-  color: #4a3b2e;
+  color: #9a4a1c;
   line-height: 1.45;
 }
 
@@ -849,13 +859,13 @@ body[data-ad="banner"] .stone-pop {
   border-radius: 999px;
   border: 1px solid rgba(246, 239, 228, 0.28);
   background: rgba(42, 33, 24, 0.72);
-  color: #f6efe4;
+  color: #e08a45;
   font-size: 0.82rem;
 }
 
 body[data-screen="stone"] .settings-btn,
 body[data-screen="blank"] .settings-btn {
-  color: #2c241c;
+  color: #8a3d16;
   border-color: rgba(44, 36, 28, 0.28);
   background: rgba(255, 248, 236, 0.72);
 }
@@ -893,7 +903,7 @@ body[data-screen="stone"] .settings-btn {
   border: 1px solid rgba(246, 239, 228, 0.2);
   border-radius: 18px;
   padding: 18px;
-  color: #f6efe4;
+  color: #e08a45;
 }
 
 .settings-panel {
@@ -908,7 +918,7 @@ body[data-screen="stone"] .settings-btn {
   gap: 12px;
 }
 
-.settings-title { margin: 0; font-family: Fraunces, Palatino, serif; font-size: 1.4rem; }
+.settings-title { margin: 0; font-family: "Walter Turncoat", "Segoe Print", cursive; font-size: 1.4rem; }
 
 .settings-volume {
   display: grid;
@@ -937,7 +947,7 @@ body[data-screen="stone"] .settings-btn {
   margin: 0;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #e0b089;
+  color: #d97838;
   font-size: 0.78rem;
 }
 
@@ -973,7 +983,7 @@ body[data-screen="stone"] .settings-btn {
   border-radius: 999px;
   border: 1px solid rgba(246, 239, 228, 0.28);
   background: rgba(12, 10, 8, 0.45);
-  color: #f6efe4;
+  color: #e08a45;
   font-size: 1.1rem;
   display: grid;
   place-items: center;
@@ -1026,7 +1036,7 @@ body[data-screen="stone"] .settings-btn {
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #e0b089;
+  color: #d97838;
 }
 
 .meter {
@@ -1150,7 +1160,7 @@ html:has(body[data-screen="diff"]) {
 }
 
 .diff-choice .choice-copy span {
-  color: #f3e6d2;
+  color: #e0a060;
 }
 
 .power-zone {
@@ -1177,7 +1187,7 @@ html:has(body[data-screen="diff"]) {
 .power-help, .hint { margin: 4px 0 0; font-size: 0.92rem; }
 
 .score {
-  font-family: Fraunces, Palatino, serif;
+  font-family: "Walter Turncoat", "Segoe Print", cursive;
   font-size: 3rem;
   margin: 0;
 }

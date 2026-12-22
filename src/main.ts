@@ -1436,7 +1436,7 @@ function beginPiece(): void {
 
 function finishPiece(): void {
   if (!state.piece || !finishReady()) return
-  state.grade = gradePiece(state.piece, state.startMass)
+  state.grade = gradePiece(state.piece, state.startMass, state.difficulty)
   state.screen = 'result'
   queueEndAd()
   render()

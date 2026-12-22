@@ -518,18 +518,18 @@ function expertStrike(
   }
 }
 
-export function gradePiece(piece: StonePiece, startMass: number): {
+export function gradePiece(piece: StonePiece, startMass: number, difficulty: Difficulty = 'easy'): {
   score: number
   title: string
   detail: string
 } {
-  const leftover = massOutside(piece) / Math.max(startMass, 0.001)
-  const overcut = massOvercut(piece)
-  const symmetry = symmetryError(piece)
-  const flawPenalty = piece.flaws.length * 5.2
-  const thinMiss = Math.max(0, piece.thickness - 0.24) * 46
-  const used = toolsUsed(piece)
-  const missingTools = 4 - used
+  const scale = difficulty === 'expert' ? 0.75 : difficulty === 'moderate' ? 0.88 : 1
+  const leftover = (massOutside(piece) / Math.max(startMass, 0.001)) * scale
+  const overcut = massOvercut(piece) * scale
+  const symmetry = symmetryError(piece) * scale
+  const flawPenalty = piece.flaws.length * 5.2 * scale
+  const thinMiss = Math.max(0, piece.thickness - 0.24) * 46 * scale
+  const missingTools = missingRequiredTools(piece)
 
   if (freestyle) {
     const worked = clamp(1 - leftover, 0, 1)
@@ -586,15 +586,24 @@ export function gradePiece(piece: StonePiece, startMass: number): {
   }
 }
 
-function toolsUsed(piece: StonePiece): number {
+function usedTools(piece: StonePiece): Set<ToolId> {
   const used = new Set(piece.toolsUsed ?? [])
   for (const scar of piece.scars) used.add(scar.tool)
-  return used.size
+  return used
+}
+
+function missingRequiredTools(piece: StonePiece): number {
+  const used = usedTools(piece)
+  let missing = 0
+  if (!used.has('hammerstone')) missing += 1
+  if (!used.has('billet') && !used.has('bopper')) missing += 1
+  if (!used.has('flaker')) missing += 1
+  return missing
 }
 
 function gradeDetail(missingTools: number, ready: string): string {
   if (missingTools <= 0) return ready
-  return `${ready} A perfect score needs the hammerstone, both boppers, and the antler tine.`
+  return `${ready} A perfect score needs the hammerstone, one bopper, and the antler tine.`
 }
 
 export function symmetryError(piece: StonePiece): number {

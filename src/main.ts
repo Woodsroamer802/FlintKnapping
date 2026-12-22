@@ -299,7 +299,7 @@ function barPace(): number {
 
 function dotSpeed(): number {
   const speed = (150 + progress() * 340) * 0.8 * ballPace()
-  return state.toolId === 'flaker' ? speed * 0.7 : speed
+  return pressureFlaking() ? speed * 0.7 : speed
 }
 
 function finishReady(): boolean {
@@ -308,7 +308,7 @@ function finishReady(): boolean {
 
 function arrowSpeed(): number {
   const speed = (1.15 + progress() * 1.7) * 0.8 * pace()
-  return state.toolId === 'flaker' ? speed * 0.7 : speed
+  return pressureFlaking() ? speed * 0.7 : speed
 }
 
 function aimTargetR(): number {
@@ -317,7 +317,7 @@ function aimTargetR(): number {
 }
 
 function pressureFlaking(): boolean {
-  return state.toolId === 'flaker'
+  return state.toolId === 'flaker' || state.toolId === 'notcher'
 }
 
 function render(): void {
@@ -420,7 +420,7 @@ function restoreProgress(): void {
     const knownPoint = pointId === 'freestyle' || POINTS.some((item) => item.id === pointId)
     if (screen !== 'point' && screen !== 'blank' && !knownPoint) return
     const toolId = saved.toolId
-    const knownTool = toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper' || toolId === 'flaker'
+    const knownTool = toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper' || toolId === 'flaker' || toolId === 'notcher'
     if (screen === 'diff' && !knownTool) return
     const piece = saved.piece as StonePiece | null
     if ((screen === 'play' || screen === 'result') && (!piece || !knownTool || piece.radii?.length !== SAMPLE_COUNT)) return
@@ -461,7 +461,7 @@ function restoreProgress(): void {
       !state.sold &&
       typeof state.grade.payBase !== 'number'
     ) {
-      state.grade = gradePiece(state.piece, state.startMass, state.difficulty)
+      state.grade = gradePiece(state.piece, state.startMass, state.difficulty, hammerRequired())
     }
   } catch {
     clearProgress()
@@ -628,6 +628,18 @@ function toolPicture(id: ToolId): string {
       <ellipse cx="130" cy="66" rx="7" ry="14" fill="#e89258"/>
       <path d="M102 80 C112 88 124 86 130 74" fill="none" stroke="#8a3e20" stroke-width="3"/>
       <path d="M88 56 L100 52 M88 76 L100 80" stroke="#e0c09a" stroke-width="2.5"/>
+    </svg>`
+  }
+  if (id === 'notcher') {
+    return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
+      <ellipse cx="70" cy="122" rx="48" ry="6" fill="rgba(20,12,8,0.28)"/>
+      <path d="M28 108 C34 78 48 52 72 34 C90 20 108 16 122 24 L112 36 C100 30 88 36 76 48 C58 66 46 88 40 114 C34 120 24 116 28 108 Z" fill="#8a5a32"/>
+      <path d="M40 100 C48 76 60 56 80 40 C94 30 106 28 116 32" fill="none" stroke="#d7b48a" stroke-width="3"/>
+      <path d="M108 28 L124 18 L132 28 L118 40 Z" fill="#6d6258"/>
+      <path d="M118 22 L128 16" stroke="#c8c2b8" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M124 14 C128 10 134 12 134 18 C134 24 128 26 124 22 Z" fill="#9aa0a6"/>
+      <path d="M126 15 C129 13 132 15 131 18" fill="none" stroke="#e6eaee" stroke-width="1.2"/>
+      <circle cx="112" cy="34" r="2.2" fill="#3a3028"/>
     </svg>`
   }
   return `<svg class="tool-picture" viewBox="0 0 140 140" aria-hidden="true">
@@ -1082,7 +1094,7 @@ function tutorialView(): string {
       <p>${
         state.difficulty === 'expert'
           ? 'Tap the edge to set the circle. The arrow sets the flake direction. Tap again to start. The center mark is gone, so judge when the ball is in the middle. The bar is tapered, weak on the left and strong on the right, with no marked place to aim.'
-          : 'Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The antler tine adds a second bar for flake length.'
+          : 'Tap the edge to set the circle. The arrow swings in from outside the stone and sets the flake direction. Tap the circle again to start. Tap when the ball covers the center. Then tap the bar: green is clean, yellow leaves a step, and red can break the point. The antler tine adds a second bar for flake length. The notching tool uses that same second bar for how much the nail cuts out.'
       }</p>
       <div class="tutorial-actions">
         <button class="secondary" data-action="dismiss-coach" type="button">Skip</button>
@@ -1451,9 +1463,13 @@ function beginPiece(): void {
   render()
 }
 
+function hammerRequired(): boolean {
+  return !(state.blank === 'spall' && state.pointId !== 'freestyle')
+}
+
 function finishPiece(): void {
   if (!state.piece || !finishReady()) return
-  state.grade = gradePiece(state.piece, state.startMass, state.difficulty)
+  state.grade = gradePiece(state.piece, state.startMass, state.difficulty, hammerRequired())
   state.screen = 'result'
   queueEndAd()
   render()
@@ -1989,7 +2005,7 @@ function drawScars(c: CanvasRenderingContext2D, current: StonePiece, def: StoneD
   for (const scar of current.scars) {
     const r = radiusAt(current, scar.angle)
     const reach = scarReach(scar)
-    const pressure = scar.tool === 'flaker' || scar.length !== undefined
+    const pressure = scar.tool === 'flaker' || scar.tool === 'notcher' || scar.length !== undefined
     const overhang = scar.tool === 'hammerstone' ? 1.22 : 1.34
     const inset = pressure ? 0.42 : overhang - 0.18
     const travel = scar.travel ?? scar.angle + Math.PI

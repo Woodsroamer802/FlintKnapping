@@ -42,6 +42,7 @@ export type StonePiece = {
   broken: boolean
   breakAngle: number
   toolsUsed: ToolId[]
+  notches?: boolean[]
 }
 
 export type StrikeSpot = {
@@ -172,6 +173,7 @@ function blankPiece(radii: number[], original: number[], thickness: number): Sto
     broken: false,
     breakAngle: 0,
     toolsUsed: [],
+    notches: Array.from({ length: SAMPLE_COUNT }, () => false),
   }
 }
 
@@ -188,6 +190,7 @@ export function massOvercut(piece: StonePiece): number {
   if (freestyle) return 0
   let mass = 0
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    if (piece.notches?.[i]) continue
     mass += Math.max(0, targetRadius(angleAt(i)) - piece.radii[i])
   }
   return mass
@@ -291,6 +294,14 @@ export function pressureReach(length: number): number {
   return 0.06 + clamp(length, 0, 1) * 0.34
 }
 
+export function notchDepth(tool: ToolDef, length: number): number {
+  return tool.scarWidth * 3 * clamp(length, 0, 1)
+}
+
+function pressureTool(tool: ToolDef): boolean {
+  return tool.id === 'flaker' || tool.id === 'notcher'
+}
+
 export function applyStrike(
   piece: StonePiece,
   stone: StoneDef,
@@ -307,7 +318,7 @@ export function applyStrike(
   if (!piece.toolsUsed) piece.toolsUsed = []
   if (!piece.toolsUsed.includes(tool.id)) piece.toolsUsed.push(tool.id)
   const excess = excessAt(piece, spot.index)
-  const pressure = tool.id === 'flaker' && length !== undefined
+  const pressure = pressureTool(tool) && length !== undefined
   const flakeLength = pressure ? clamp(length ?? 0.5, 0, 1) : undefined
   const lengthScale = pressure ? 0.42 + flakeLength! * 0.7 : 1
   const stepped = stepNear(piece, spot.angle)
@@ -342,7 +353,7 @@ export function applyStrike(
       }
     }
     const depth = biteFor(tool, power) * (0.7 + stone.flakeEase * 0.2) * lengthScale
-    const over = removeFlake(piece, spot, tool, depth, accuracy * 0.55, true, travel, flakeLength, stone.flakeReach)
+    const over = cutStone(piece, spot, tool, depth, accuracy * 0.55, true, travel, flakeLength, stone.flakeReach)
     piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
     if (over && isSnapped(piece)) {
       piece.broken = true
@@ -364,7 +375,7 @@ export function applyStrike(
 
   if (powerZone === 'yellow' || lengthZone === 'yellow') {
     const depth = biteFor(tool, power) * 0.34 * accuracy * lengthScale * (0.82 + stone.flakeEase * 0.18)
-    removeFlake(piece, spot, tool, depth, accuracy * 0.45, false, travel, flakeLength, stone.flakeReach)
+    cutStone(piece, spot, tool, depth, accuracy * 0.45, false, travel, flakeLength, stone.flakeReach)
     if ((stone.hingeProne ?? 0) > 0 && Math.random() < (stone.hingeProne ?? 0)) {
       piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
       return {
@@ -386,7 +397,7 @@ export function applyStrike(
   const quality = clamp(accuracy * 0.62 + 0.3, 0, 1)
   const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, power))
   const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25) * lengthScale)
-  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength, stone.flakeReach)
+  cutStone(piece, spot, tool, depth, quality, false, travel, flakeLength, stone.flakeReach)
   piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
   if (quality > 0.72) piece.cleanFlakes += 1
   clearSteps(piece, spot.angle)
@@ -404,11 +415,13 @@ export function applyStrike(
 
   return {
     kind: 'clean',
-    title: quality > 0.86 ? 'Clean flake' : 'Flake ran',
+    title: tool.id === 'notcher' ? 'Clean notch' : quality > 0.86 ? 'Clean flake' : 'Flake ran',
     detail:
-      quality > 0.86
-        ? 'The flake followed the face and left a smooth scar.'
-        : 'Stone came away, with a slightly uneven scar.',
+      tool.id === 'notcher'
+        ? 'The nail pressed a clean notch into the edge.'
+        : quality > 0.86
+          ? 'The flake followed the face and left a smooth scar.'
+          : 'Stone came away, with a slightly uneven scar.',
     quality,
   }
 }
@@ -454,13 +467,16 @@ function expertStrike(
 
   if (miss >= 0.2) {
     const depth = biteFor(tool, power) * 0.4 * Math.max(0.25, accuracy) * lengthScale
-    removeFlake(piece, spot, tool, depth, accuracy * 0.4, powerMiss >= accuracyMiss && power > 0.5, travel, flakeLength, stone.flakeReach)
+    cutStone(piece, spot, tool, depth, accuracy * 0.4, powerMiss >= accuracyMiss && power > 0.5, travel, flakeLength, stone.flakeReach)
     if (pressure && lengthMiss >= powerMiss && lengthMiss >= accuracyMiss) {
       piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
       return {
         kind: 'short',
-        title: 'Bad flake length',
-        detail: 'The pressure flake ran the wrong length and left a flawed scar.',
+        title: tool.id === 'notcher' ? 'Bad notch' : 'Bad flake length',
+        detail:
+          tool.id === 'notcher'
+            ? 'The notch was pressed the wrong amount and left a flawed cut.'
+            : 'The pressure flake ran the wrong length and left a flawed scar.',
         quality: accuracy * 0.35,
       }
     }
@@ -484,7 +500,7 @@ function expertStrike(
 
   if (miss >= 0.08) {
     const depth = Math.max(0.008, Math.min(excess * 0.35, biteFor(tool, power) * 0.7) * lengthScale)
-    removeFlake(piece, spot, tool, depth, accuracy * 0.5, false, travel, flakeLength, stone.flakeReach)
+    cutStone(piece, spot, tool, depth, accuracy * 0.5, false, travel, flakeLength, stone.flakeReach)
     piece.flaws.push({ angle: spot.angle, kind: 'zone' })
     return {
       kind: 'hinge',
@@ -497,7 +513,7 @@ function expertStrike(
   const quality = clamp(accuracy * 0.62 + 0.3, 0, 1)
   const wanted = Math.min(excess * (0.55 + quality * 0.4), biteFor(tool, power))
   const depth = Math.max(0.008, wanted * (0.75 + stone.flakeEase * 0.25) * lengthScale)
-  removeFlake(piece, spot, tool, depth, quality, false, travel, flakeLength, stone.flakeReach)
+  cutStone(piece, spot, tool, depth, quality, false, travel, flakeLength, stone.flakeReach)
   piece.thickness = clamp(piece.thickness - tool.thinning * (0.35 + quality * 0.65) * 0.28, 0.18, 1)
   if (quality > 0.72) piece.cleanFlakes += 1
   clearSteps(piece, spot.angle)
@@ -513,13 +529,18 @@ function expertStrike(
   }
   return {
     kind: 'clean',
-    title: 'Clean flake',
-    detail: 'The flake followed the face and left a smooth scar.',
+    title: tool.id === 'notcher' ? 'Clean notch' : 'Clean flake',
+    detail: tool.id === 'notcher' ? 'The nail pressed a clean notch into the edge.' : 'The flake followed the face and left a smooth scar.',
     quality,
   }
 }
 
-export function gradePiece(piece: StonePiece, startMass: number, difficulty: Difficulty = 'easy'): {
+export function gradePiece(
+  piece: StonePiece,
+  startMass: number,
+  difficulty: Difficulty = 'easy',
+  requireHammer = true,
+): {
   score: number
   title: string
   detail: string
@@ -532,7 +553,7 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
   const symmetry = symmetryError(piece) * scale
   const flawPenalty = piece.flaws.length * 5.2 * scale
   const thinMiss = Math.max(0, piece.thickness - 0.24) * 46 * scale
-  const missingTools = missingRequiredTools(piece)
+  const missingTools = missingRequiredTools(piece, requireHammer)
 
   if (freestyle) {
     const outline = matchOutline(piece.radii)
@@ -566,7 +587,7 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
     return {
       score,
       title,
-      detail: gradeDetail(missingTools, ready),
+      detail: gradeDetail(missingTools, requireHammer, ready),
       payBase,
       styleName,
     }
@@ -586,7 +607,7 @@ export function gradePiece(piece: StonePiece, startMass: number, difficulty: Dif
     return {
       score,
       title: 'A finished point',
-      detail: gradeDetail(missingTools, 'The edges meet, the faces are thin, and the scars run clean.'),
+      detail: gradeDetail(missingTools, requireHammer, 'The edges meet, the faces are thin, and the scars run clean.'),
       payBase: 0,
       styleName: null,
     }
@@ -624,17 +645,18 @@ function usedTools(piece: StonePiece): Set<ToolId> {
   return used
 }
 
-function missingRequiredTools(piece: StonePiece): number {
+function missingRequiredTools(piece: StonePiece, requireHammer: boolean): number {
   const used = usedTools(piece)
   let missing = 0
-  if (!used.has('hammerstone')) missing += 1
+  if (requireHammer && !used.has('hammerstone')) missing += 1
   if (!used.has('billet') && !used.has('bopper')) missing += 1
   if (!used.has('flaker')) missing += 1
   return missing
 }
 
-function gradeDetail(missingTools: number, ready: string): string {
+function gradeDetail(missingTools: number, requireHammer: boolean, ready: string): string {
   if (missingTools <= 0) return ready
+  if (!requireHammer) return `${ready} A perfect score needs one bopper and the antler tine.`
   return `${ready} A perfect score needs the hammerstone, one bopper, and the antler tine.`
 }
 
@@ -646,6 +668,61 @@ export function symmetryError(piece: StonePiece): number {
     error += Math.abs(piece.radii[i] - piece.radii[mirror])
   }
   return error / SAMPLE_COUNT
+}
+
+function cutStone(
+  piece: StonePiece,
+  spot: StrikeSpot,
+  tool: ToolDef,
+  depth: number,
+  quality: number,
+  allowOvercut: boolean,
+  travel: number,
+  length?: number,
+  reachScale = 1,
+): boolean {
+  if (tool.id === 'notcher' && length !== undefined) {
+    removeNotch(piece, spot, tool, length, quality, travel)
+    return false
+  }
+  return removeFlake(piece, spot, tool, depth, quality, allowOvercut, travel, length, reachScale)
+}
+
+function removeNotch(
+  piece: StonePiece,
+  spot: StrikeSpot,
+  tool: ToolDef,
+  length: number,
+  quality: number,
+  travel: number,
+): void {
+  const width = tool.scarWidth
+  const depth = notchDepth(tool, length)
+  if (!piece.notches || piece.notches.length !== SAMPLE_COUNT) {
+    piece.notches = Array.from({ length: SAMPLE_COUNT }, () => false)
+  }
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const delta = angleDelta(angleAt(i), spot.angle)
+    if (delta > width) continue
+    const falloff = Math.cos((delta / width) * (Math.PI / 2)) ** 2
+    const target = freestyle ? FREESTYLE_FLOOR : targetRadius(angleAt(i))
+    const floor = freestyle ? FREESTYLE_FLOOR : Math.max(0.2, target * 0.62)
+    const next = piece.radii[i] - depth * falloff
+    piece.radii[i] = Math.max(floor, next)
+    if (!freestyle && piece.radii[i] < target - 0.004) piece.notches[i] = true
+    if (freestyle) piece.notches[i] = true
+  }
+  piece.scars.push({
+    angle: spot.angle,
+    travel,
+    depth,
+    width,
+    quality,
+    tool: tool.id,
+    length: Math.max(0.04, depth),
+    reachScale: 1,
+  })
+  if (piece.scars.length > 48) piece.scars.shift()
 }
 
 function removeFlake(

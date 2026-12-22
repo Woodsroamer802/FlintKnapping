@@ -66,6 +66,7 @@ const STRIKE_FILES: Record<ToolId, string[]> = {
   billet: ['sounds/billet-1.wav', 'sounds/billet-2.wav', 'sounds/billet-3.wav'],
   bopper: ['sounds/bopper-1.wav', 'sounds/bopper-2.wav', 'sounds/bopper-3.wav'],
   flaker: ['sounds/flaker-1.wav', 'sounds/flaker-2.wav', 'sounds/flaker-3.wav'],
+  notcher: [],
 }
 
 function soundUrl(path: string): string {
@@ -220,6 +221,11 @@ export function playStrike(tool: ToolId, clean: boolean): void {
   if (tool === 'flaker') {
     noise(0.05, clean ? 0.08 : 0.05, 1400)
     tone(640, 0.05, 'triangle', 0.05)
+    return
+  }
+  if (tool === 'notcher') {
+    noise(0.04, clean ? 0.07 : 0.045, 1800)
+    tone(880, 0.04, 'triangle', 0.045)
     return
   }
   if (tool === 'billet' || tool === 'bopper') {

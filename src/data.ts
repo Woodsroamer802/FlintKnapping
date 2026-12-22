@@ -1,5 +1,5 @@
 export type StoneId = 'obsidian' | 'flint' | 'ridge' | 'chert' | 'jasper' | 'quartzite'
-export type ToolId = 'hammerstone' | 'billet' | 'bopper' | 'flaker'
+export type ToolId = 'hammerstone' | 'billet' | 'bopper' | 'flaker' | 'notcher'
 
 export type StoneDef = {
   id: StoneId
@@ -173,6 +173,17 @@ export const TOOLS: ToolDef[] = [
     maxBite: 0.06,
     scarWidth: 0.0325,
     thinning: 0.05,
+    windowScale: 0.84,
+  },
+  {
+    id: 'notcher',
+    name: 'Notching tool',
+    kind: 'Pressure notcher',
+    blurb: 'A wooden dowel with a small horseshoe nail in the end. Pressed like the antler tine, it cuts a notch as wide as a pressure flake.',
+    minBite: 0.014,
+    maxBite: 0.06,
+    scarWidth: 0.0325,
+    thinning: 0.02,
     windowScale: 0.84,
   },
 ]

@@ -113,9 +113,29 @@
         ${U()}
       </header>
       <div class="diff-hide">
+        
+    <svg class="deer-hide" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path d="M100 12 C110 12 114 22 112 32 C128 36 150 28 170 22 C184 18 194 28 186 40 C176 50 164 50 154 58 C168 74 176 100 178 128 C182 156 188 174 196 190 C200 200 192 210 182 204 C170 196 164 184 160 174 C160 200 166 226 172 248 C176 262 168 274 156 268 C146 264 142 248 140 232 C128 248 114 258 100 262 C86 258 72 248 60 232 C58 248 54 264 44 268 C32 274 24 262 28 248 C34 226 40 200 40 174 C36 184 30 196 18 204 C8 210 0 200 4 190 C12 174 18 156 22 128 C24 100 32 74 46 58 C36 50 24 50 14 40 C6 28 16 18 30 22 C50 28 72 36 88 32 C86 22 90 12 100 12 Z" fill="#d8b48a"/>
+      <path d="M100 20 C107 20 110 28 108 36 C122 40 142 34 160 28 C170 26 178 34 172 42 C164 50 154 50 146 58 C158 72 164 96 166 122 C170 148 174 164 180 178 C176 186 168 180 162 172 C160 196 164 220 168 240 C170 250 164 258 156 254 C148 250 146 236 144 222 C132 236 116 246 100 248 C84 246 68 236 56 222 C54 236 52 250 44 254 C36 258 30 250 32 240 C36 220 40 196 38 172 C32 180 24 186 20 178 C26 164 30 148 34 122 C36 96 42 72 54 58 C46 50 36 50 28 42 C22 34 30 26 40 28 C58 34 78 40 92 36 C90 28 93 20 100 20 Z" fill="#b78450"/>
+      <path d="M70 78 C88 68 114 68 132 80 C120 86 104 82 90 88 C78 92 70 86 70 78 Z" fill="#c99662" opacity="0.5"/>
+      <path d="M100 34 C98 90 104 150 98 206 C96 228 102 246 100 254" fill="none" stroke="#7a4a2c" stroke-width="1.8" opacity="0.4"/>
+      <path d="M68 96 C62 140 66 184 60 222 M132 96 C140 140 134 186 140 224" fill="none" stroke="#8d5834" stroke-width="1.1" opacity="0.28"/>
+      <path d="M96 16 C100 14 104 14 108 18" fill="none" stroke="#f0e0c4" stroke-width="1.6" opacity="0.55"/>
+      <path d="M100 262 C98 272 102 280 100 286" fill="none" stroke="#8a5534" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  
         <div class="choice-grid diff-grid">
-          ${[[`easy`,`Easy`,`Red doubled, green 20% smaller. Ball slower, bar faster.`],[`moderate`,`Moderate`,`Faster timing. Green smaller again, red doubled.`],[`expert`,`Expert`,`No center dot. Tapered bar, no marked aim.`]].map(([e,t,n])=>`
+          ${[[`easy`,`Easy`,`Red doubled, green 20% smaller. Ball slower, bar faster.`],[`moderate`,`Moderate`,`Faster timing. Green smaller again, red doubled.`],[`expert`,`Expert`,`No center dot. Tapered bar, no marked aim.`]].map(([e,t,n],r)=>`
             <button class="choice diff-choice" data-diff="${e}" type="button">
+              ${function(e){let t=[`M28 36 C46 16 78 10 118 18 C156 8 196 22 200 48 C214 68 204 96 176 104 C146 118 92 120 56 108 C28 100 12 78 18 56 C14 44 18 40 28 36 Z`,`M24 42 C40 18 86 8 124 16 C164 10 202 26 204 52 C216 74 200 102 168 108 C132 122 78 116 46 104 C20 94 10 72 16 52 C12 44 16 44 24 42 Z`,`M32 32 C54 12 96 12 132 20 C170 12 202 28 198 54 C212 76 196 100 164 110 C128 122 74 118 42 102 C16 90 12 66 20 48 C18 38 24 36 32 32 Z`],n=t[e%t.length];return`
+    <svg class="rabbit-hide" viewBox="0 0 220 128" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${n}" fill="#f7f3ec" transform="translate(110 64) scale(1.08 1.12) translate(-110 -64)"/>
+      <path d="${n}" fill="none" stroke="#e4dccf" stroke-width="6" transform="translate(110 64) scale(1.08 1.12) translate(-110 -64)"/>
+      <path d="M52 50 C86 38 132 40 174 52" fill="none" stroke="#ddd4c6" stroke-width="2" opacity="0.8"/>
+      <path d="M46 72 C84 62 134 64 180 74" fill="none" stroke="#d5ccbe" stroke-width="1.7" opacity="0.65"/>
+      <path d="M58 90 C92 82 136 84 172 92" fill="none" stroke="#e0d8cc" stroke-width="1.5" opacity="0.6"/>
+    </svg>
+  `}(r)}
               <span class="choice-copy">
                 <strong>${t}</strong>
                 <span>${n}</span>

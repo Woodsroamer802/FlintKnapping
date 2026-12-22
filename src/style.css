@@ -1139,28 +1139,80 @@ html:has(body[data-screen="diff"]) {
 }
 
 .diff-hide {
-  margin-top: 22px;
-  padding: 22px 16px 26px;
-  border-radius: 28px 36px 24px 32px;
-  background:
-    radial-gradient(circle at 28% 18%, rgba(255, 236, 200, 0.22), transparent 42%),
-    linear-gradient(165deg, #c9a57a, #b0895c 48%, #8d6a42);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.34);
+  position: relative;
+  width: min(460px, 100%);
+  aspect-ratio: 2 / 3.15;
+  margin: 8px auto 0;
+}
+
+.deer-hide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 16px 22px rgba(20, 10, 4, 0.42));
 }
 
 .diff-grid {
+  position: absolute;
+  z-index: 1;
+  left: 14%;
+  right: 14%;
+  top: 24%;
+  bottom: 16%;
   grid-template-columns: 1fr;
+  align-content: center;
   margin-top: 0;
+  gap: 10px;
 }
 
 .diff-choice {
+  position: relative;
   grid-template-columns: 1fr;
-  background: rgba(48, 28, 16, 0.42);
-  border-color: rgba(255, 236, 210, 0.2);
+  min-height: 112px;
+  padding: 20px 30px 18px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
 }
 
+.rabbit-hide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 8px rgba(40, 24, 12, 0.28));
+}
+
+.diff-choice .choice-copy {
+  position: relative;
+  z-index: 1;
+  justify-items: center;
+}
+
+.diff-choice .choice-copy strong { font-size: 1.02rem; }
+
 .diff-choice .choice-copy span {
-  color: #e0a060;
+  font-size: 0.84rem;
+  line-height: 1.28;
+}
+
+.diff-choice .choice-copy strong,
+.diff-choice .choice-copy span {
+  color: #7a3a14;
+  text-shadow:
+    0.7px 0.8px 0 rgba(255, 244, 226, 0.8),
+    -0.3px -0.2px 0 rgba(120, 42, 12, 0.28);
+}
+
+.diff-choice:focus-visible {
+  outline: 2px solid #e0b089;
+  outline-offset: 4px;
+}
+
+.diff-choice:active .rabbit-hide {
+  transform: translateY(1px);
 }
 
 .power-zone {
@@ -1217,6 +1269,8 @@ html:has(body[data-screen="diff"]) {
   .hud p, .hint, .power-help { font-size: 0.84rem; }
   .choice { grid-template-columns: 70px 1fr; }
   .diff-choice { grid-template-columns: 1fr; }
+  .diff-hide { width: min(400px, 100%); }
+  .diff-choice { padding: 16px 24px 14px; min-height: 104px; }
   .heat-choice, .blank-choice { grid-template-columns: 1fr; }
   .stone-choice { grid-template-columns: 114px 1fr; }
   .point-grid,

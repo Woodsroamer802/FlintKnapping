@@ -1140,8 +1140,8 @@ html:has(body[data-screen="diff"]) {
 
 .diff-hide {
   position: relative;
-  width: min(460px, 100%);
-  aspect-ratio: 2 / 3.15;
+  width: min(500px, 100%);
+  aspect-ratio: 2 / 3.05;
   margin: 8px auto 0;
 }
 
@@ -1156,21 +1156,23 @@ html:has(body[data-screen="diff"]) {
 .diff-grid {
   position: absolute;
   z-index: 1;
-  left: 14%;
-  right: 14%;
-  top: 24%;
-  bottom: 16%;
+  left: 20%;
+  right: 20%;
+  top: 30%;
+  bottom: 24%;
   grid-template-columns: 1fr;
   align-content: center;
+  justify-items: center;
   margin-top: 0;
-  gap: 10px;
+  gap: 12px;
 }
 
 .diff-choice {
   position: relative;
   grid-template-columns: 1fr;
-  min-height: 112px;
-  padding: 20px 30px 18px;
+  width: min(188px, 100%);
+  min-height: 68px;
+  padding: 14px 22px 12px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1191,11 +1193,11 @@ html:has(body[data-screen="diff"]) {
   justify-items: center;
 }
 
-.diff-choice .choice-copy strong { font-size: 1.02rem; }
+.diff-choice .choice-copy strong { font-size: 0.95rem; }
 
 .diff-choice .choice-copy span {
-  font-size: 0.84rem;
-  line-height: 1.28;
+  font-size: 0.72rem;
+  line-height: 1.22;
 }
 
 .diff-choice .choice-copy strong,
@@ -1269,8 +1271,9 @@ html:has(body[data-screen="diff"]) {
   .hud p, .hint, .power-help { font-size: 0.84rem; }
   .choice { grid-template-columns: 70px 1fr; }
   .diff-choice { grid-template-columns: 1fr; }
-  .diff-hide { width: min(400px, 100%); }
-  .diff-choice { padding: 16px 24px 14px; min-height: 104px; }
+  .diff-hide { width: min(420px, 100%); }
+  .diff-grid { left: 22%; right: 22%; }
+  .diff-choice { width: min(176px, 100%); padding: 12px 18px 10px; min-height: 64px; }
   .heat-choice, .blank-choice { grid-template-columns: 1fr; }
   .stone-choice { grid-template-columns: 114px 1fr; }
   .point-grid,

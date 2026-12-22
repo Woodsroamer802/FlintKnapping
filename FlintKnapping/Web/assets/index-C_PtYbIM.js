@@ -125,15 +125,14 @@
     </svg>
   
         <div class="choice-grid diff-grid">
-          ${[[`easy`,`Easy`,`Red doubled, green 20% smaller. Ball slower, bar faster.`],[`moderate`,`Moderate`,`Faster timing. Green smaller again, red doubled.`],[`expert`,`Expert`,`No center dot. Tapered bar, no marked aim.`]].map(([e,t,n],r)=>`
+          ${[[`easy`,`Easy`,`Smaller green, slower ball`],[`moderate`,`Moderate`,`Faster, tighter green`],[`expert`,`Expert`,`No marked aim`]].map(([e,t,n],r)=>`
             <button class="choice diff-choice" data-diff="${e}" type="button">
-              ${function(e){let t=[`M28 36 C46 16 78 10 118 18 C156 8 196 22 200 48 C214 68 204 96 176 104 C146 118 92 120 56 108 C28 100 12 78 18 56 C14 44 18 40 28 36 Z`,`M24 42 C40 18 86 8 124 16 C164 10 202 26 204 52 C216 74 200 102 168 108 C132 122 78 116 46 104 C20 94 10 72 16 52 C12 44 16 44 24 42 Z`,`M32 32 C54 12 96 12 132 20 C170 12 202 28 198 54 C212 76 196 100 164 110 C128 122 74 118 42 102 C16 90 12 66 20 48 C18 38 24 36 32 32 Z`],n=t[e%t.length];return`
-    <svg class="rabbit-hide" viewBox="0 0 220 128" preserveAspectRatio="none" aria-hidden="true">
-      <path d="${n}" fill="#f7f3ec" transform="translate(110 64) scale(1.08 1.12) translate(-110 -64)"/>
-      <path d="${n}" fill="none" stroke="#e4dccf" stroke-width="6" transform="translate(110 64) scale(1.08 1.12) translate(-110 -64)"/>
-      <path d="M52 50 C86 38 132 40 174 52" fill="none" stroke="#ddd4c6" stroke-width="2" opacity="0.8"/>
-      <path d="M46 72 C84 62 134 64 180 74" fill="none" stroke="#d5ccbe" stroke-width="1.7" opacity="0.65"/>
-      <path d="M58 90 C92 82 136 84 172 92" fill="none" stroke="#e0d8cc" stroke-width="1.5" opacity="0.6"/>
+              ${function(e){let t=[`M10 26 C22 8 50 4 78 10 C108 2 136 14 140 32 C146 48 136 68 114 74 C84 82 42 78 22 66 C6 56 4 38 10 26 Z`,`M8 30 C20 10 54 4 84 10 C114 4 140 16 142 36 C148 52 134 70 108 76 C76 84 38 78 18 64 C4 52 2 40 8 30 Z`,`M12 24 C26 6 58 4 88 12 C116 4 140 16 138 36 C144 52 128 70 102 76 C70 82 34 76 16 60 C4 48 6 34 12 24 Z`],n=t[e%t.length];return`
+    <svg class="rabbit-hide" viewBox="0 0 148 88" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${n}" fill="#f6f1e8"/>
+      <path d="${n}" fill="none" stroke="#e6ddd0" stroke-width="4"/>
+      <path d="M36 34 C58 26 90 28 116 36" fill="none" stroke="#ddd4c6" stroke-width="1.4" opacity="0.75"/>
+      <path d="M32 50 C60 44 92 46 118 52" fill="none" stroke="#d5ccbe" stroke-width="1.2" opacity="0.6"/>
     </svg>
   `}(r)}
               <span class="choice-copy">

@@ -1144,8 +1144,7 @@ function resultView(): string {
                        : ''
                    }`
         }
-        <button class="${broken || state.sold || !grade ? 'primary' : 'secondary'}" data-action="again" type="button">Knap another stone</button>
-        <button class="secondary" data-action="stone" type="button">Back to the quarry</button>
+        <button class="${!broken && (state.sold || !grade) ? 'primary' : 'secondary'}" data-action="stone" type="button">Back to the quarry</button>
       </div>
     </main>
   `
@@ -1413,18 +1412,6 @@ function onAction(action: string): void {
     clearProgress()
     state.screen = 'stone'
     state.piece = null
-    state.pointId = null
-    state.toolId = null
-    state.resumePlay = false
-    state.difficultyPicked = false
-    render()
-    return
-  }
-  if (action === 'again') {
-    clearProgress()
-    state.screen = 'stone'
-    state.piece = null
-    state.grade = null
     state.pointId = null
     state.toolId = null
     state.resumePlay = false

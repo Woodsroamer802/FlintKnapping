@@ -2,6 +2,8 @@
 
 A bench game about shaping a stone point. Pick a stone and a tool, set the strike, then time two checks: accuracy and power.
 
+A grading portfolio is in `portfolio/`. Open `portfolio/index.html` to see the screens. To have Gemini grade the game, paste `portfolio/GEMINI.md` into Gemini and attach the pictures in `portfolio/images`.
+
 ## Open in Xcode
 
 1. On a Mac, clone this repository.

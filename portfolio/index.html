@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flintknapping Floor portfolio</title>
+    <style>
+      :root {
+        color: #f3e6d0;
+        background: #1a120c;
+        font-family: Georgia, "Times New Roman", serif;
+      }
+      body { margin: 0; }
+      main { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 64px; }
+      h1, h2 { font-weight: 500; letter-spacing: 0.02em; }
+      h1 { font-size: 2.4rem; margin: 0 0 8px; }
+      h2 { margin: 36px 0 10px; color: #e0b089; }
+      p, li { line-height: 1.5; }
+      .lede { color: #d7c2a4; max-width: 42rem; }
+      .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+      figure { margin: 0; background: #24180f; border-radius: 16px; overflow: hidden; }
+      img { display: block; width: 100%; height: auto; }
+      figcaption { padding: 8px 10px 10px; color: #d7c2a4; font-size: 0.92rem; }
+      .note { padding: 14px 16px; border-radius: 14px; background: #2a1c12; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p>Portfolio for grading</p>
+      <h1>Flintknapping Floor</h1>
+      <p class="lede">A phone and browser bench game about shaping a stone point. Pick the stone, prepare it, choose the point and the tool, then time each strike. The finished piece is graded and sold for shells.</p>
+
+      <h2>How to have Gemini grade it</h2>
+      <p class="note">Paste <code>portfolio/GEMINI.md</code> into Gemini and attach the pictures in <code>portfolio/images</code>. Ask for a score from 1 to 10 in each category, an overall letter grade, and the three changes that would raise the grade the most.</p>
+
+      <h2>Play loop</h2>
+      <p>The quarry offers six stones. The woodland offers heat, a cobble, or a spall. Named points use a spall. Freestyle uses a cobble. The sheep skin holds ten named points and freestyle. The pouch holds a hammerstone, two boppers, an antler tine, and a notching tool. Easy, Moderate, and Expert change the timing and the grade.</p>
+      <p>On the bench, the player sets the strike, the flake direction, the accuracy, and the power. The tine and the notcher add a second timing bar. The piece is graded for leftover stone, overcuts, symmetry, thickness, flaws, and the tools used. A cobble needs the hammerstone for a perfect score. A spall does not.</p>
+
+      <h2>Screens</h2>
+      <div class="shots">
+        <figure><img src="images/01-quarry.png" alt="Quarry with six stones on a hide" /><figcaption>Quarry</figcaption></figure>
+        <figure><img src="images/02-settings.png" alt="Noise settings panel" /><figcaption>Settings</figcaption></figure>
+        <figure><img src="images/03-stone.png" alt="Obsidian stone card" /><figcaption>Stone choice</figcaption></figure>
+        <figure><img src="images/04-prep.png" alt="Campfire, cobble, and spall" /><figcaption>Heat, cobble, and spall</figcaption></figure>
+        <figure><img src="images/05-points.png" alt="Point examples on a sheep skin" /><figcaption>Points</figcaption></figure>
+        <figure><img src="images/05b-points-lower.png" alt="Lower point examples, including freestyle" /><figcaption>More points</figcaption></figure>
+        <figure><img src="images/06-point.png" alt="Cahokia point card" /><figcaption>Point card</figcaption></figure>
+        <figure><img src="images/07-tools.png" alt="Tools in a leather pouch" /><figcaption>Tool pouch</figcaption></figure>
+        <figure><img src="images/08-notcher.png" alt="Notching tool card" /><figcaption>Notching tool</figcaption></figure>
+        <figure><img src="images/09-difficulty.png" alt="Difficulty choices on white furs" /><figcaption>Difficulty</figcaption></figure>
+        <figure><img src="images/10-bench.png" alt="Bench with aim circle and power bar" /><figcaption>Bench</figcaption></figure>
+        <figure><img src="images/11-notch.png" alt="Cobble with a notch in the edge" /><figcaption>Notch</figcaption></figure>
+        <figure><img src="images/12-result.png" alt="Grade and sale screen" /><figcaption>Grade and sale</figcaption></figure>
+      </div>
+
+      <h2>What a grader should know</h2>
+      <ul>
+        <li>Stones flake differently. Heat changes the look and the flaking, except on obsidian.</li>
+        <li>Freestyle grading can recognize a teardrop, leaf, crescent, fish, bird, turtle, or bear, including uneven outlines.</li>
+        <li>Sale prices rise with the stone. Freestyle pay follows the finished outline, from 1 shell to 144 on quartzite.</li>
+        <li>Strike sounds for the hammer, boppers, and tine come from a real knapping recording. The notcher uses a short metal tick.</li>
+        <li>Ads are test placeholders. A slotted ring is not in the game, because the stone has no inner edge.</li>
+      </ul>
+    </main>
+  </body>
+</html>

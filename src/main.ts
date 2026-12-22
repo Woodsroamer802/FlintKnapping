@@ -220,8 +220,8 @@ function pageChrome(): string {
         <label class="settings-volume">Volume
           <input id="noise-volume" type="range" min="0" max="100" value="${Math.round(noiseVolume() * 100)}" />
         </label>
-        <button class="secondary" data-action="toggle-noise" type="button">${noiseMuted() ? 'Turn noise on' : 'Turn noise off'}</button>
-        <button class="primary" data-action="close-settings" type="button">Close</button>
+        <button class="secondary bark" data-action="toggle-noise" type="button">${noiseMuted() ? 'Turn noise on' : 'Turn noise off'}</button>
+        <button class="primary bark" data-action="close-settings" type="button">Close</button>
       </div>`
     : ''
   const warn = state.saveWarn
@@ -230,8 +230,8 @@ function pageChrome(): string {
           <p class="ad-kicker">Expert penalty</p>
           <p>Saving this broken point on Expert cuts its sale price by 25%.</p>
           <div class="tutorial-actions">
-            <button class="secondary" data-action="cancel-save" type="button">Cancel</button>
-            <button class="primary" data-action="confirm-save" type="button">Watch test ad</button>
+            <button class="secondary bark" data-action="cancel-save" type="button">Cancel</button>
+            <button class="primary bark" data-action="confirm-save" type="button">Watch test ad</button>
           </div>
         </div>
       </div>`
@@ -250,9 +250,9 @@ function pageChrome(): string {
           <div class="tutorial-actions">
             ${
               state.ad === 'interstitial'
-                ? `<button class="primary" data-action="close-ad" type="button">Close</button>`
-                : `<button class="secondary" data-action="cancel-ad" type="button">Cancel</button>
-                   <button class="primary" data-action="finish-ad" type="button">Finish test ad</button>`
+                ? `<button class="primary bark" data-action="close-ad" type="button">Close</button>`
+                : `<button class="secondary bark" data-action="cancel-ad" type="button">Cancel</button>
+                   <button class="primary bark" data-action="finish-ad" type="button">Finish test ad</button>`
             }
           </div>
         </div>
@@ -1132,19 +1132,19 @@ function resultView(): string {
       <div class="footer-actions">
         ${
           broken
-            ? `<button class="primary" data-action="offer-save" type="button">Watch test ad to save the point</button>`
+            ? `<button class="primary bark" data-action="offer-save" type="button">Watch test ad to save the point</button>`
             : !grade
               ? ''
               : state.sold
-                ? `<button class="secondary" type="button" disabled>Sold</button>`
-                : `<button class="primary" data-action="sell" type="button">Sell for ${priceLabel(worth)}</button>
+                ? `<button class="secondary bark" type="button" disabled>Sold</button>`
+                : `<button class="primary point-btn" data-action="sell" type="button">Sell for ${priceLabel(worth)}</button>
                    ${
                      canDouble
-                       ? `<button class="secondary" data-action="offer-double" type="button">Watch test ad to sell for ${priceLabel(worth * 2)}</button>`
+                       ? `<button class="secondary bark" data-action="offer-double" type="button">Watch test ad to sell for ${priceLabel(worth * 2)}</button>`
                        : ''
                    }`
         }
-        <button class="${!broken && (state.sold || !grade) ? 'primary' : 'secondary'}" data-action="stone" type="button">Back to the quarry</button>
+        <button class="${!broken && (state.sold || !grade) ? 'primary' : 'secondary'} bark" data-action="stone" type="button">Back to the quarry</button>
       </div>
     </main>
   `

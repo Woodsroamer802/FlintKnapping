@@ -854,20 +854,80 @@ body[data-ad="banner"] .stone-pop {
 }
 
 .settings-btn {
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(246, 239, 228, 0.28);
-  background: rgba(42, 33, 24, 0.72);
-  color: #e08a45;
-  font-size: 0.82rem;
+  min-width: 108px;
+  min-height: 46px;
+  padding: 0 16px 0 22px;
+  border: 0;
+  border-radius: 0;
+  color: #2c2118;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+  background:
+    linear-gradient(118deg, transparent 42%, rgba(48, 38, 28, 0.2) 43% 46%, transparent 47%),
+    linear-gradient(68deg, transparent 58%, rgba(255, 255, 255, 0.22) 64%, transparent 70%),
+    radial-gradient(circle at 58% 36%, rgba(255, 255, 255, 0.28), transparent 30%),
+    linear-gradient(160deg, #d2c9bc, #8d857a 58%, #655e56);
+  clip-path: polygon(0 50%, 24% 16%, 68% 6%, 100% 50%, 68% 94%, 24% 84%);
+  filter: drop-shadow(0 2px 0 rgba(40, 28, 18, 0.28));
 }
 
 body[data-screen="stone"] .settings-btn,
 body[data-screen="blank"] .settings-btn {
-  color: #8a3d16;
-  border-color: rgba(44, 36, 28, 0.28);
-  background: rgba(255, 248, 236, 0.72);
+  color: #2c2118;
+}
+
+.bark,
+.point-btn {
+  border: 0;
+  text-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bark {
+  border-radius: 8px 16px 10px 14px;
+  color: #3a2416;
+  background-color: #f6efe3;
+  background-image:
+    linear-gradient(90deg, rgba(84, 52, 28, 0.28), transparent 10%, transparent 90%, rgba(84, 52, 28, 0.22)),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 13px,
+      rgba(78, 48, 26, 0.28) 13px 15px,
+      transparent 15px 22px
+    ),
+    linear-gradient(180deg, #fbf6ee, #f3eadc 55%, #e7dccb);
+  box-shadow:
+    inset 0 0 0 1px rgba(92, 58, 32, 0.32),
+    inset 8px 0 10px rgba(255, 252, 246, 0.7),
+    1px 2px 0 rgba(40, 24, 12, 0.18);
+}
+
+.bark.primary {
+  color: #2c1a10;
+  background-color: #f7efe2;
+}
+
+.point-btn {
+  min-height: 52px;
+  padding: 10px 28px 10px 34px;
+  border-radius: 0;
+  color: #24180f;
+  background:
+    linear-gradient(118deg, transparent 38%, rgba(48, 38, 28, 0.18) 39% 42%, transparent 43%),
+    linear-gradient(64deg, transparent 55%, rgba(255, 255, 255, 0.2) 62%, transparent 68%),
+    radial-gradient(circle at 54% 34%, rgba(255, 255, 255, 0.28), transparent 28%),
+    linear-gradient(165deg, #ddd4c8, #948b80 55%, #6d655c);
+  clip-path: polygon(0 50%, 18% 14%, 74% 4%, 100% 50%, 74% 96%, 18% 86%);
+  filter: drop-shadow(0 2px 0 rgba(40, 28, 18, 0.3));
+}
+
+.point-btn .price,
+.point-btn .clamshell {
+  color: #24180f;
 }
 
 body[data-screen="stone"] .settings-btn {

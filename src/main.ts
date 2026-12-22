@@ -932,18 +932,23 @@ function deerHide(): string {
 }
 
 function rabbitHide(variant: number): string {
-  const paths = [
-    'M10 26 C22 8 50 4 78 10 C108 2 136 14 140 32 C146 48 136 68 114 74 C84 82 42 78 22 66 C6 56 4 38 10 26 Z',
-    'M8 30 C20 10 54 4 84 10 C114 4 140 16 142 36 C148 52 134 70 108 76 C76 84 38 78 18 64 C4 52 2 40 8 30 Z',
-    'M12 24 C26 6 58 4 88 12 C116 4 140 16 138 36 C144 52 128 70 102 76 C70 82 34 76 16 60 C4 48 6 34 12 24 Z',
-  ]
-  const path = paths[variant % paths.length]
+  const tilt = variant === 1 ? -3 : variant === 2 ? 2.5 : -1
+  const hairs = Array.from({ length: 34 }, (_, i) => {
+    const x = 46 + ((i * 9 + variant * 4) % 88)
+    const y = 34 + ((i * 6 + variant * 5) % 36)
+    return `<path d="M${x} ${y} q${i % 2 ? 3.5 : -3.5} 1.2 ${i % 2 ? 1.4 : -1.4} 4.2" fill="none" stroke="#f1e9dd" stroke-width="1" stroke-linecap="round"/>`
+  }).join('')
   return `
-    <svg class="rabbit-hide" viewBox="0 0 148 88" preserveAspectRatio="none" aria-hidden="true">
-      <path d="${path}" fill="#f6f1e8"/>
-      <path d="${path}" fill="none" stroke="#e6ddd0" stroke-width="4"/>
-      <path d="M36 34 C58 26 90 28 116 36" fill="none" stroke="#ddd4c6" stroke-width="1.4" opacity="0.75"/>
-      <path d="M32 50 C60 44 92 46 118 52" fill="none" stroke="#d5ccbe" stroke-width="1.2" opacity="0.6"/>
+    <svg class="rabbit-hide" viewBox="0 0 180 112" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <g transform="rotate(${tilt} 90 56)">
+        <path d="M78 14 C84 6 98 6 104 14 L112 24 L138 16 L154 26 L140 36 L150 50 L158 66 L150 74 L134 66 L132 82 L140 98 L128 104 L118 88 L90 96 L62 88 L52 104 L40 98 L48 82 L46 66 L30 74 L22 66 L30 50 L40 36 L26 26 L42 16 L68 24 Z" fill="#fffdf8" stroke="#fffdf8" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M80 20 C85 14 96 14 100 20 L108 28 L132 22 L144 30 L134 38 L142 50 L148 64 L142 70 L130 64 L128 78 L134 92 L126 96 L118 84 L90 90 L62 84 L54 96 L46 92 L52 78 L50 64 L38 70 L32 64 L38 50 L46 38 L36 30 L48 22 L72 28 Z" fill="#f8f3eb"/>
+        ${hairs}
+        <path d="M78 14 C84 6 98 6 104 14 L112 24 L138 16 L154 26 L140 36 L150 50 L158 66 L150 74 L134 66 L132 82 L140 98 L128 104 L118 88 L90 96 L62 88 L52 104 L40 98 L48 82 L46 66 L30 74 L22 66 L30 50 L40 36 L26 26 L42 16 L68 24 Z" fill="none" stroke="#f4eee4" stroke-width="1.4" stroke-dasharray="1.2 2.4" stroke-linecap="round"/>
+        <path d="M90 22 C88 44 92 66 89 86" fill="none" stroke="#ebe3d6" stroke-width="1.2" opacity="0.8"/>
+        <path d="M58 40 C74 34 108 34 124 42" fill="none" stroke="#f3ece2" stroke-width="1.4"/>
+        <path d="M54 58 C76 52 110 52 128 60" fill="none" stroke="#f3ece2" stroke-width="1.3"/>
+      </g>
     </svg>
   `
 }

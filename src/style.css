@@ -1156,23 +1156,23 @@ html:has(body[data-screen="diff"]) {
 .diff-grid {
   position: absolute;
   z-index: 1;
-  left: 20%;
-  right: 20%;
-  top: 30%;
-  bottom: 24%;
+  left: 18%;
+  right: 18%;
+  top: 26%;
+  bottom: 18%;
   grid-template-columns: 1fr;
   align-content: center;
   justify-items: center;
   margin-top: 0;
-  gap: 12px;
+  gap: 2px;
 }
 
 .diff-choice {
   position: relative;
   grid-template-columns: 1fr;
-  width: min(188px, 100%);
-  min-height: 68px;
-  padding: 14px 22px 12px;
+  width: min(168px, 100%);
+  min-height: 104px;
+  padding: 30px 30px 26px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1184,7 +1184,7 @@ html:has(body[data-screen="diff"]) {
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 6px 8px rgba(40, 24, 12, 0.28));
+  filter: drop-shadow(0 4px 5px rgba(40, 24, 12, 0.26));
 }
 
 .diff-choice .choice-copy {
@@ -1196,8 +1196,8 @@ html:has(body[data-screen="diff"]) {
 .diff-choice .choice-copy strong { font-size: 0.95rem; }
 
 .diff-choice .choice-copy span {
-  font-size: 0.72rem;
-  line-height: 1.22;
+  font-size: 0.66rem;
+  line-height: 1.2;
 }
 
 .diff-choice .choice-copy strong,
@@ -1273,7 +1273,7 @@ html:has(body[data-screen="diff"]) {
   .diff-choice { grid-template-columns: 1fr; }
   .diff-hide { width: min(420px, 100%); }
   .diff-grid { left: 22%; right: 22%; }
-  .diff-choice { width: min(176px, 100%); padding: 12px 18px 10px; min-height: 64px; }
+  .diff-choice { width: min(158px, 100%); padding: 28px 26px 24px; min-height: 98px; }
   .heat-choice, .blank-choice { grid-template-columns: 1fr; }
   .stone-choice { grid-template-columns: 114px 1fr; }
   .point-grid,

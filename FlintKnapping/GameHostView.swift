@@ -199,12 +199,18 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
 
     private func runConsentAndTrackingFlow() {
         let parameters = RequestParameters()
-        ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { [weak self] _ in
+        ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { [weak self] updateError in
             DispatchQueue.main.async {
                 guard let self else { return }
-                ConsentForm.loadAndPresentIfRequired(from: self.presenter()) { [weak self] _ in
+                #if DEBUG
+                print("[FlintAds] UMP update err=\(String(describing: updateError)) status=\(ConsentInformation.shared.consentStatus.rawValue) canRequestAds=\(ConsentInformation.shared.canRequestAds)")
+                #endif
+                ConsentForm.loadAndPresentIfRequired(from: self.presenter()) { [weak self] formError in
                     DispatchQueue.main.async {
                         guard let self else { return }
+                        #if DEBUG
+                        print("[FlintAds] UMP form err=\(String(describing: formError)) canRequestAds=\(ConsentInformation.shared.canRequestAds)")
+                        #endif
                         self.reportPrivacyOptions()
                         self.requestTrackingThenStartAds()
                     }
@@ -214,15 +220,29 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
     }
 
     private func requestTrackingThenStartAds() {
-        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-            ATTrackingManager.requestTrackingAuthorization { [weak self] _ in
+        let status = ATTrackingManager.trackingAuthorizationStatus
+        #if DEBUG
+        print("[FlintAds] ATT initial status=\(status.rawValue) appState=\(UIApplication.shared.applicationState.rawValue)")
+        #endif
+        guard status == .notDetermined else {
+            finishConsentAndStartAds()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            guard let self else { return }
+            guard UIApplication.shared.applicationState == .active else {
+                self.finishConsentAndStartAds()
+                return
+            }
+            ATTrackingManager.requestTrackingAuthorization { [weak self] result in
                 DispatchQueue.main.async {
+                    #if DEBUG
+                    print("[FlintAds] ATT result status=\(result.rawValue)")
+                    #endif
                     self?.finishConsentAndStartAds()
                 }
             }
-            return
         }
-        finishConsentAndStartAds()
     }
 
     private func finishConsentAndStartAds() {

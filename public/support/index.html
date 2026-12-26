@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flintknapping Floor — Support, Tutorial &amp; Privacy Policy</title>
+    <meta
+      name="description"
+      content="Official support page, searchable feature guide, written gameplay tutorial, and privacy policy for Flintknapping Floor on iOS and web."
+    />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <style>
+      :root {
+        --bg: #f6efe3;
+        --surface: #fffdf8;
+        --surface-soft: #f2e7d5;
+        --ink: #241a13;
+        --muted: #5e4b3c;
+        --accent: #9a471b;
+        --accent-dark: #74310f;
+        --accent-soft: #f7e4cf;
+        --border: #dfd0ba;
+        --green: #2d7a46;
+        --yellow: #9a6c12;
+        --red: #a92e25;
+        --shadow: 0 8px 24px rgba(36, 26, 19, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 132px;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.62;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 2px;
+      }
+
+      a:hover {
+        color: var(--accent-dark);
+      }
+
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(246, 239, 227, 0.94);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .header-inner {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 14px 20px 12px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--ink);
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: #d8b48a;
+        border: 1px solid #b58d5e;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .brand-mark svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .brand-title {
+        font-size: 1.08rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-sub {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .search-wrap {
+        position: relative;
+        flex: 1 1 280px;
+        max-width: 440px;
+      }
+
+      .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 17px;
+        height: 17px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      #search-input {
+        width: 100%;
+        padding: 9px 68px 9px 38px;
+        border-radius: 999px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.94rem;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      #search-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(154, 71, 27, 0.15);
+      }
+
+      #search-input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
+      #search-clear {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 0;
+        border-radius: 999px;
+        background: var(--surface-soft);
+        color: var(--muted);
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        cursor: pointer;
+        display: none;
+      }
+
+      #search-clear.visible {
+        display: inline-block;
+      }
+
+      .nav-strip {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+
+      .nav-strip::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav-pill {
+        flex: 0 0 auto;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .nav-pill:hover {
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        border-color: #d6b28f;
+      }
+
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 26px 20px 64px;
+      }
+
+      .hero {
+        background: linear-gradient(135deg, #fffdf8 0%, #f3e6d0 100%);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 26px 24px;
+        box-shadow: var(--shadow);
+        margin-bottom: 22px;
+      }
+
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+      }
+
+      .hero p {
+        margin: 0 0 14px;
+        color: var(--muted);
+        max-width: 68ch;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 15px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+      }
+
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fffaf2;
+      }
+
+      .btn.primary:hover {
+        background: var(--accent-dark);
+        color: #fff;
+      }
+
+      #search-status {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        margin-bottom: 18px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        border: 1px solid #ddb994;
+        color: var(--accent-dark);
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      #search-status.visible {
+        display: flex;
+      }
+
+      #no-results {
+        display: none;
+        text-align: center;
+        padding: 36px 20px;
+        border-radius: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+
+      #no-results.visible {
+        display: block;
+      }
+
+      .section {
+        margin-bottom: 26px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: var(--shadow);
+      }
+
+      .section.hidden,
+      [data-searchable].hidden {
+        display: none !important;
+      }
+
+      .section-kicker {
+        margin: 0 0 4px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .section h2 {
+        margin: 0 0 12px;
+        font-size: 1.42rem;
+        letter-spacing: -0.015em;
+      }
+
+      .section h3 {
+        margin: 18px 0 8px;
+        font-size: 1.06rem;
+      }
+
+      .section p {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+
+      .section p:last-child {
+        margin-bottom: 0;
+      }
+
+      .step-list {
+        list-style: none;
+        padding: 0;
+        margin: 14px 0 0;
+        display: grid;
+        gap: 12px;
+      }
+
+      .step-card {
+        display: grid;
+        grid-template-columns: 36px 1fr;
+        gap: 14px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+
+      .step-num {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #fffaf2;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+        font-size: 0.95rem;
+      }
+
+      .step-card h3 {
+        margin: 0 0 4px;
+        font-size: 1rem;
+        color: var(--ink);
+      }
+
+      .step-card p {
+        margin: 0;
+        font-size: 0.94rem;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .card {
+        padding: 15px 16px;
+        border-radius: 14px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        color: var(--ink);
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 0.92rem;
+      }
+
+      .tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+      }
+
+      .tag.green {
+        background: #dcf2e3;
+        color: var(--green);
+      }
+
+      .tag.yellow {
+        background: #faecc6;
+        color: var(--yellow);
+      }
+
+      .tag.red {
+        background: #f9d8d5;
+        color: var(--red);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        background: var(--surface);
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th {
+        background: var(--surface-soft);
+        font-weight: 700;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .callout {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        border-left: 4px solid var(--accent);
+        color: var(--ink);
+        font-size: 0.93rem;
+      }
+
+      .callout p {
+        color: var(--ink);
+      }
+
+      details.faq-item {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--bg);
+        padding: 12px 15px;
+        margin-top: 10px;
+      }
+
+      details.faq-item summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--ink);
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      details.faq-item summary::-webkit-details-marker {
+        display: none;
+      }
+
+      details.faq-item summary::after {
+        content: "+";
+        font-size: 1.15rem;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      details.faq-item[open] summary::after {
+        content: "−";
+      }
+
+      details.faq-item p {
+        margin-top: 8px;
+        font-size: 0.93rem;
+      }
+
+      .policy-block {
+        padding: 14px 0;
+        border-top: 1px solid var(--border);
+      }
+
+      .policy-block:first-of-type {
+        border-top: 0;
+        padding-top: 4px;
+      }
+
+      .policy-block h3 {
+        margin: 0 0 6px;
+        color: var(--ink);
+      }
+
+      .policy-block ul {
+        margin: 6px 0 10px;
+        padding-left: 20px;
+        color: var(--muted);
+        font-size: 0.93rem;
+      }
+
+      .policy-block li {
+        margin-bottom: 5px;
+      }
+
+      mark {
+        background: #ffe08a;
+        color: var(--ink);
+        padding: 0 2px;
+        border-radius: 3px;
+      }
+
+      footer {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 0 20px 44px;
+        color: var(--muted);
+        font-size: 0.85rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      @media (max-width: 760px) {
+        html {
+          scroll-padding-top: 176px;
+        }
+
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+
+        .section {
+          padding: 18px 16px;
+        }
+
+        .step-card {
+          grid-template-columns: 30px 1fr;
+          gap: 10px;
+        }
+
+        .step-num {
+          width: 30px;
+          height: 30px;
+          font-size: 0.86rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-row">
+          <a class="brand" href="#top">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="-48 -52 96 104">
+                <path
+                  d="M0 -42.8 L7.6 -27.7 L13.4 -7.6 L16.8 11.8 L15.1 22.7 L8.4 19.3 L0 15.1 L-8.4 19.3 L-15.1 22.7 L-16.8 11.8 L-13.4 -7.6 L-7.6 -27.7 Z"
+                  fill="#6a5340"
+                  stroke="#3d2c20"
+                  stroke-width="3"
+                />
+              </svg>
+            </span>
+            <span>
+              <span class="brand-title">Flintknapping Floor</span>
+              <span class="brand-sub">Support, Guide &amp; Privacy Policy</span>
+            </span>
+          </a>
+
+          <div class="search-wrap" role="search">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search tutorial, fluting, stones, tools, privacy..."
+              aria-label="Search support documentation"
+              autocomplete="off"
+            />
+            <button id="search-clear" type="button" aria-label="Clear search">Clear</button>
+          </div>
+        </div>
+
+        <nav class="nav-strip" aria-label="Support sections">
+          <a class="nav-pill" href="#tutorial">Tutorial</a>
+          <a class="nav-pill" href="#stones">Stones &amp; Prep</a>
+          <a class="nav-pill" href="#points">Points &amp; Fluting</a>
+          <a class="nav-pill" href="#tools">Tools</a>
+          <a class="nav-pill" href="#difficulty">Difficulty &amp; Grading</a>
+          <a class="nav-pill" href="#audio-ads">Audio, Saves &amp; Ads</a>
+          <a class="nav-pill" href="#faq">FAQ &amp; Support</a>
+          <a class="nav-pill" href="#privacy">Privacy Policy</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <h1>Flintknapping Floor Support</h1>
+        <p>
+          Everything you need to know about shaping stone points by hand — including a step-by-step
+          written tutorial, complete stone, point, and tool references, troubleshooting help, and our
+          iOS App Store &amp; Google AdMob Privacy Policy.
+        </p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#tutorial">Read the Tutorial</a>
+          <a class="btn" href="#privacy">Privacy Policy</a>
+          <a
+            class="btn"
+            href="https://github.com/Woodsroamer802/FlintKnapping/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Contact Support (GitHub Issues)
+          </a>
+        </div>
+      </section>
+
+      <div id="search-status" aria-live="polite">
+        <span id="search-count"></span>
+        <button id="search-reset-inline" class="btn" type="button">Reset Search</button>
+      </div>
+
+      <div id="no-results">
+        <h3>No matching support topics</h3>
+        <p>Try searching for terms like <strong>fluting</strong>, <strong>heat treat</strong>, <strong>spall</strong>, <strong>obsidian</strong>, <strong>notching</strong>, <strong>sound</strong>, or <strong>AdMob</strong>.</p>
+      </div>
+
+      <!-- 1. WRITTEN TUTORIAL -->
+      <section class="section" id="tutorial" data-section>
+        <p class="section-kicker">Written Game Tutorial</p>
+        <h2>How to Play Flintknapping Floor</h2>
+        <p>
+          Flintknapping Floor is a timing and craft game where you shape raw stone into historical
+          projectile points (or your own freestyle silhouettes) and sell finished pieces for clamshells.
+        </p>
+
+        <ol class="step-list">
+          <li class="step-card" data-searchable>
+            <div class="step-num">1</div>
+            <div>
+              <h3>Choose a Stone at the Quarry</h3>
+              <p>
+                Tap any stone resting on the animal hide to view its origin, flaking behavior, and
+                shell cost. Tap the <strong>right stone arrowhead</strong> to select it (or the left
+                arrowhead to close). <strong>Quartzite</strong> is always free so you can always start
+                a fresh piece.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">2</div>
+            <div>
+              <h3>Prepare Your Blank in the Woodland (Heat Treat, Cobble, or Spall)</h3>
+              <p>
+                In the woodland clearing you see a <strong>Cobble</strong> (left, free), a
+                <strong>Campfire</strong> (center, Heat Treat), and a <strong>Spall</strong> (right,
+                prepared flake). Tap the campfire or spall to view its extra shell cost and total price
+                before confirming. Heat treating bakes the stone for a glossier face and cleaner flaking
+                (Obsidian cannot be heat treated). Choosing a spall starts you from a thinner, irregular
+                flake so you skip heavy cobble opening.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">3</div>
+            <div>
+              <h3>Select a Point on the Sheepskin</h3>
+              <p>
+                Tap any of the <strong>11 historical points</strong> or <strong>Freestyle</strong> on
+                the sheepskin to inspect its outline and description, then confirm with the right
+                arrowhead. Named points show a dashed target outline on the bench; Freestyle lets you
+                carve freely and grades finished silhouettes such as a teardrop, leaf, crescent, fish,
+                bird, turtle, or bear.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">4</div>
+            <div>
+              <h3>Pick Your Starting Tool &amp; Difficulty</h3>
+              <p>
+                Open the <strong>Tool Pouch</strong> and pick your starting tool (typically the
+                Hammerstone for a cobble or a Bopper for a spall). Next, choose
+                <strong>Easy</strong>, <strong>Moderate</strong>, or <strong>Expert</strong> on the
+                rabbit hides. You can switch tools anytime on the bench by tapping the leather pouch
+                button in the top-right corner.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">5</div>
+            <div>
+              <h3>Set the Strike Spot &amp; Flake Direction</h3>
+              <p>
+                Tap along the edge of the stone to place the aim circle. A stone-tipped arrow swings
+                around the outside of the circle, pointing inward. Tap the circle a
+                <strong>second time</strong> when the arrow points along the direction you want the
+                flake to travel across the face.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">6</div>
+            <div>
+              <h3>Time Accuracy &amp; Strike Power</h3>
+              <p>
+                After locking direction, a red ball slides up and down the arrow — tap anywhere on the
+                bench when the ball covers the center spot (on Expert, the center dot is hidden). Next,
+                the power bar slides at the bottom: tap in the <strong>green</strong> for a clean flake.
+                <strong>Yellow</strong> leaves a step fracture that narrows the green zone in that spot
+                until cleared. <strong>Red</strong> risks snapping the point.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">7</div>
+            <div>
+              <h3>Pressure Flake &amp; Notch (Second Bar)</h3>
+              <p>
+                When using the <strong>Antler Tine</strong> (pressure flaker), a second bar sets
+                <strong>flake length</strong>. When using the <strong>Notching Tool</strong>, that
+                second bar sets <strong>notch depth</strong> (up to 3× pressure-flake width). Both
+                pressure tools slow the ball by 30% for precise edge control, and notches cut inside
+                the dashed outline do not count as overcuts.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">8</div>
+            <div>
+              <h3>Finish Fluted Points (Clovis &amp; Folsom)</h3>
+              <p>
+                Fluted points require a final channel-flute strike to finish. Once the point is shaped,
+                switch to a <strong>Hammerstone</strong> or <strong>Bopper</strong> and strike the
+                <strong>middle of the bottom edge</strong> aiming straight toward the tip. A small
+                <strong>black spot</strong> marks the platform in Easy and Moderate modes (hidden in
+                Expert). Aim for <strong>30–50%</strong> flute length on Clovis and
+                <strong>60–100%</strong> on Folsom.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-card" data-searchable>
+            <div class="step-num">9</div>
+            <div>
+              <h3>Grade, Sell &amp; Earn Clamshells</h3>
+              <p>
+                When your point is shaped, tap the <strong>stick checkmark</strong> in the top-right
+                corner (or finish your final flute strike on Clovis/Folsom) to grade the piece out of
+                100. Sell your point for clamshells, optionally double the payout with a rewarded ad,
+                or save a broken point with a rewarded ad before heading back to the quarry.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 2. STONES & PREP -->
+      <section class="section" id="stones" data-section>
+        <p class="section-kicker">Feature Guide — Materials</p>
+        <h2>The Quarry: Stones, Heat Treating &amp; Spalls</h2>
+        <p>
+          Each stone handles differently on the bench. Tougher stones resist flaking and demand honest
+          timing, while glassier stones flake easily with higher break risk if you land in the red.
+          Better stone also multiplies the final sale value of every finished point.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Stone</th>
+                <th>Stone Cost</th>
+                <th>Heat Treat</th>
+                <th>Spall Cost</th>
+                <th>Sale Markup</th>
+                <th>Behavior &amp; Heat-Treat Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-searchable>
+                <td><strong>Quartzite</strong></td>
+                <td>Free</td>
+                <td>16 shells</td>
+                <td>20 shells</td>
+                <td>1.00× (base)</td>
+                <td>Sugary, granular, tough river stone. Heat treating smooths the grain, shifts it pink-red, and makes it respond more cleanly.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Flint</strong></td>
+                <td>10 shells</td>
+                <td>16 shells</td>
+                <td>24 shells</td>
+                <td>1.10× (+10%)</td>
+                <td>Classic chalk-country nodule. Heat treating shifts it from dull chalky gray to glossy waxy dark slate with subtle pink-blue tints and longer flake reach.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Flint Ridge Chert</strong></td>
+                <td>16 shells</td>
+                <td>18 shells</td>
+                <td>26 shells</td>
+                <td>1.20× (+20%)</td>
+                <td>Ohio ridge flint, gray-blue when raw. Heat treating brings out a warm rosy-pink waxy gloss and crisp flaking.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Edwards Chert</strong></td>
+                <td>24 shells</td>
+                <td>20 shells</td>
+                <td>30 shells</td>
+                <td>1.35× (+35%)</td>
+                <td>Stubborn tan river cobble. Heat treating turns it slick, glassy purple-rose and crisply responsive.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Jasper</strong></td>
+                <td>40 shells</td>
+                <td>24 shells</td>
+                <td>36 shells</td>
+                <td>1.55× (+55%)</td>
+                <td>Dense brown iron-rich stone prone to hinging when raw. Heat treating turns it vibrant porcelain red/maroon and removes its hinge-prone behavior.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Obsidian</strong></td>
+                <td>70 shells</td>
+                <td>Not available</td>
+                <td>50 shells</td>
+                <td>1.80× (+80%)</td>
+                <td>Natural volcanic glass. Flakes effortlessly to a razor edge, but high brittleness makes red-zone blows very risky.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout" data-searchable>
+          <p>
+            <strong>Spall vs. Cobble:</strong> A cobble starts as a full rounded nodule and requires
+            the Hammerstone, one Bopper, and the Antler Tine for a perfect score. A spall starts as one
+            of five randomized irregular flakes (up to 50% larger than the target outline) and drops the
+            Hammerstone requirement — you only need one Bopper and the Antler Tine.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. POINTS & FLUTING -->
+      <section class="section" id="points" data-section>
+        <p class="section-kicker">Feature Guide — Outlines</p>
+        <h2>Available Points, Fluting &amp; Freestyle Mode</h2>
+        <p>
+          Base sale prices below are shown for a grade-90 point made from Quartzite before stone
+          markups and difficulty bonuses are applied.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Point</th>
+                <th>Region / Tradition</th>
+                <th>Base Value (Grade 90)</th>
+                <th>Key Features</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-searchable>
+                <td><strong>Mousterian Point</strong></td>
+                <td>Middle Paleolithic</td>
+                <td>15 shells</td>
+                <td>Broad triangular point, thick through the middle with a sturdy base.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Levallois Point</strong></td>
+                <td>Prepared core</td>
+                <td>19 shells</td>
+                <td>Clean triangular blade with straight sides and a broad, level base.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Stillbay Point</strong></td>
+                <td>Southern Africa</td>
+                <td>26 shells</td>
+                <td>Leaf-shaped biface with a rounded base and even edge.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Aterian Tanged Point</strong></td>
+                <td>North Africa</td>
+                <td>31 shells</td>
+                <td>Leaf blade narrowing cleanly into a hafting tang/stem.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Clovis Point</strong></td>
+                <td>North America</td>
+                <td>36 shells</td>
+                <td>Lance-shaped with concave base. <strong>Fluted final step: 30–50%</strong> up the face.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Steubenville Stemmed Point</strong></td>
+                <td>Upper Ohio Valley</td>
+                <td>39 shells</td>
+                <td>Broad triangular blade, weak tapered shoulders, wide straight stem, concave base.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Dalton Point</strong></td>
+                <td>North America</td>
+                <td>43 shells</td>
+                <td>Concave base, lightly flared haft, and serrated blade edges.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Folsom Point</strong></td>
+                <td>North America</td>
+                <td>49 shells</td>
+                <td>Compact lance point with deep concave base. <strong>Fluted final step: 60–100%</strong> up the face.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Fishtail Point (Fell's Cave)</strong></td>
+                <td>South America</td>
+                <td>58 shells</td>
+                <td>Pointed blade over a narrow waist flaring into a fishtail base.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Cahokia Tri-Notched Arrowhead</strong></td>
+                <td>Mississippi Valley</td>
+                <td>64 shells</td>
+                <td>Triangular arrowhead with two side notches and a basal notch — ideal for the Notching Tool.</td>
+              </tr>
+              <tr data-searchable>
+                <td><strong>Solutrean Laurel-Leaf Point</strong></td>
+                <td>Ice Age Europe</td>
+                <td>72 shells</td>
+                <td>Long, thin double-pointed laurel leaf requiring careful thinning.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <article class="card" data-searchable>
+            <div class="tag-row">
+              <span class="tag">Clovis 30–50%</span>
+              <span class="tag">Folsom 60–100%</span>
+            </div>
+            <h3>Fluting Final Step</h3>
+            <p>
+              Clovis and Folsom points cannot be set down until fluted. Once shaped, a
+              <strong>small black dot</strong> appears at the center of the base on Easy and Moderate
+              (hidden on Expert). Switch to a <strong>Hammerstone</strong> or <strong>Bopper</strong>,
+              tap the bottom center, aim straight toward the tip, and hit the green flute band. Landing
+              too weak hinges short; landing in the red risks end-shock breakage right at the finish.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <div class="tag-row">
+              <span class="tag green">1–144 Shells Base</span>
+            </div>
+            <h3>Freestyle Mode &amp; Shape Recognition</h3>
+            <p>
+              Freestyle removes the dashed outline so you can shape any silhouette you want. Grading
+              automatically rotates and flips your finished outline to recognize
+              <strong>teardrop</strong>, <strong>leaf</strong>, <strong>crescent</strong>,
+              <strong>fish</strong>, <strong>bird</strong>, <strong>turtle</strong>, and
+              <strong>bear</strong> (including asymmetric shapes!). Closer matches and rarer animal
+              forms earn up to twice the Solutrean base value before stone markups.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. TOOLS -->
+      <section class="section" id="tools" data-section>
+        <p class="section-kicker">Feature Guide — Tool Pouch</p>
+        <h2>Knapping Tools</h2>
+        <p>
+          Tap the leather pouch button during play to swap tools anytime. On Easy mode, the pouch glows
+          and shows a hint pill when it is time to move to the next tool stage.
+        </p>
+
+        <div class="grid-2">
+          <article class="card" data-searchable>
+            <h3>Hammerstone (Hard Hammer)</h3>
+            <p>
+              Dense cobble for opening raw stone and removing thick cortex flakes. Drives bold broad
+              scars with a glassy clack sound. Can also strike final flutes on Clovis and Folsom.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Antler Bopper (Soft Hammer)</h3>
+            <p>
+              Cut moose-antler billet that spreads shock and pulls long thinning flakes across the face
+              with a duller clack-thud. Great for mid-stage thinning and fluting.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Copper Bopper (Middle Hammer)</h3>
+            <p>
+              Controlled copper-tipped billet for shaping and thinning with slightly tighter flake scars
+              and less shock than stone-on-stone. Works for thinning and fluting.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Antler Tine (Pressure Flaker)</h3>
+            <p>
+              Pressed rather than struck, producing a short hollow click and narrow finishing scars.
+              Slows the aim ball by 30% and adds a second bar to control flake length.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Notching Tool (Pressure Notcher)</h3>
+            <p>
+              Wooden dowel tipped with a small horseshoe nail (short metal tick sound). Uses the same
+              two-bar pressure timing as the antler tine, with the second bar setting notch cut depth
+              up to 3× pressure-flake width without overcut penalties.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. DIFFICULTY & GRADING -->
+      <section class="section" id="difficulty" data-section>
+        <p class="section-kicker">Feature Guide — Mastery</p>
+        <h2>Difficulty Tiers, Grading &amp; Economy</h2>
+
+        <div class="grid-3">
+          <article class="card" data-searchable>
+            <div class="tag-row"><span class="tag green">Easy</span></div>
+            <h3>Guided Craft</h3>
+            <p>
+              Includes <strong>tool-change suggestions</strong> (glowing pouch + hint pill), center
+              aim dot, color-coded power bar (20% green, 60% yellow, 20% red), and the black fluting
+              spot. Grade moves sale price up to ±7%. Saving a broken point carries no penalty.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <div class="tag-row"><span class="tag yellow">Moderate</span></div>
+            <h3>Faster &amp; Tighter</h3>
+            <p>
+              15% faster arrow/ball/bar pace with a narrower green band, doubled red zones, and no
+              tool-change hints. Still shows the center aim dot and the black fluting spot. Grading
+              penalties ease slightly and sale price swings up to ±10%.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <div class="tag-row"><span class="tag red">Expert</span></div>
+            <h3>Unmarked Bench</h3>
+            <p>
+              Hides the center aim dot, replaces the colored bar with an unmarked weak-to-strong taper,
+              and hides the black fluting spot. Misses of 8–20% shrink that spot's hit zone by 5%;
+              misses of 20%+ cause hinge/overshot/bad-length flaws; misses over 35% break a nearly
+              finished point. Sale price swings up to ±20%. Saving a broken point reduces that piece's
+              worth by 25% (with an advance warning).
+            </p>
+          </article>
+        </div>
+
+        <div class="callout" data-searchable>
+          <p>
+            <strong>Scoring a 100:</strong> Grading measures leftover stone outside the outline,
+            overcuts, edge symmetry, blade thickness, flaws, flute accuracy (on Clovis/Folsom), and
+            proper tool progression (Hammerstone + one Bopper + Antler Tine on cobbles; one Bopper +
+            Antler Tine on spalls).
+          </p>
+        </div>
+      </section>
+
+      <!-- 6. AUDIO, SAVES & ADS -->
+      <section class="section" id="audio-ads" data-section>
+        <p class="section-kicker">Feature Guide — Experience</p>
+        <h2>Audio, Settings, Auto-Save &amp; Advertising</h2>
+
+        <div class="grid-2">
+          <article class="card" data-searchable>
+            <h3>Real Knapping Audio &amp; Settings</h3>
+            <p>
+              Every tool plays real stone-knapping audio trimmed and filtered per tool, playing on
+              iPhone even if the Ring/Silent switch is muted. Tap <strong>Settings</strong> in the
+              top-left corner of the Quarry screen to adjust strike volume or turn noise off.
+              <br />
+              <small>
+                Audio attribution: Uomini &amp; Meyer, <em>PLOS ONE</em> (2013), DOI
+                <a href="https://doi.org/10.1371/journal.pone.0072693" target="_blank" rel="noopener noreferrer">10.1371/journal.pone.0072693</a>,
+                Creative Commons Attribution 3.0.
+              </small>
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Automatic Mid-Game Saving</h3>
+            <p>
+              Your shell purse and in-progress stone are saved automatically on your device whenever
+              you strike or leave the app. Closing and reopening the app returns you straight to your
+              bench. Using the leave arrowhead to return to the quarry starts a new stone.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Non-Intrusive Advertising</h3>
+            <p>
+              A slim banner ad appears on menu screens only — <strong>never during active gameplay</strong>
+              on the knapping bench. After 3–5 minutes of play, a brief full-screen ad waits until your
+              current piece finishes before appearing.
+            </p>
+          </article>
+
+          <article class="card" data-searchable>
+            <h3>Optional Rewarded Ads</h3>
+            <p>
+              Rewarded ads are always optional: watch one on the result screen to
+              <strong>double your clamshell payout</strong> for a finished point, or watch one after a
+              break to <strong>save a broken point</strong> and continue working (saved points cannot
+              also use the double-shell ad).
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 7. FAQ & SUPPORT -->
+      <section class="section" id="faq" data-section>
+        <p class="section-kicker">Help &amp; Troubleshooting</p>
+        <h2>Frequently Asked Questions &amp; Support</h2>
+
+        <details class="faq-item" data-searchable>
+          <summary>Why is the checkmark button disabled on Clovis or Folsom?</summary>
+          <p>
+            Clovis and Folsom are fluted points, so their final step is striking a channel flute from
+            the middle of the bottom edge toward the tip using a Hammerstone or Bopper (Antler or
+            Copper). Once shaped, look for the small black spot at the bottom center (in Easy and
+            Moderate) and drive the flute to finish and grade the point.
+          </p>
+        </details>
+
+        <details class="faq-item" data-searchable>
+          <summary>Why can't I hear knapping sounds on my iPhone?</summary>
+          <p>
+            First check the <strong>Settings</strong> button in the top-left corner of the Quarry screen
+            to confirm noise is turned on and the volume slider is raised. Then raise your iPhone's
+            media volume using the side volume buttons.
+          </p>
+        </details>
+
+        <details class="faq-item" data-searchable>
+          <summary>Why is the right arrow disabled on Heat Treat, Spall, or a Stone?</summary>
+          <p>
+            You need enough clamshells in your purse to cover the stone plus any selected prep
+            (Heat Treat and/or Spall). You can always tap Heat Treat or Spall to check its price and
+            combined total. Quartzite cobbles are always free so you can earn shells anytime.
+          </p>
+        </details>
+
+        <details class="faq-item" data-searchable>
+          <summary>How do I report a bug or suggest a new stone or point?</summary>
+          <p>
+            Open an issue on our official GitHub support tracker at
+            <a href="https://github.com/Woodsroamer802/FlintKnapping/issues" target="_blank" rel="noopener noreferrer">github.com/Woodsroamer802/FlintKnapping/issues</a>.
+            Include your device model, iOS version, and a short description of what happened.
+          </p>
+        </details>
+      </section>
+
+      <!-- 8. PRIVACY POLICY -->
+      <section class="section" id="privacy" data-section>
+        <p class="section-kicker">Legal &amp; Compliance</p>
+        <h2>Privacy Policy</h2>
+        <p>
+          <strong>Effective Date:</strong> December 26, 2026 &nbsp;·&nbsp;
+          <strong>App:</strong> Flintknapping Floor (iOS &amp; Web) &nbsp;·&nbsp;
+          <strong>Developer:</strong> Woodsroamer802
+        </p>
+
+        <div class="policy-block" data-searchable>
+          <h3>1. Overview &amp; Developer Data Collection</h3>
+          <p>
+            Your privacy matters to us. <strong>Flintknapping Floor does not require an account, login,
+            or registration</strong>, and the developer does not operate backend servers that collect,
+            store, or sell your personal information (such as your name, email address, phone number,
+            contacts, photos, or precise GPS location).
+          </p>
+        </div>
+
+        <div class="policy-block" data-searchable>
+          <h3>2. Data Stored Locally on Your Device</h3>
+          <p>
+            To make the game work seamlessly offline and across sessions, Flintknapping Floor stores
+            strictly non-personal gameplay preferences locally on your device:
+          </p>
+          <ul>
+            <li>Clamshell balance and mid-game stone progress (auto-save)</li>
+            <li>One-time tutorial completion flag</li>
+            <li>Audio volume level and mute preference</li>
+            <li>Local play-time counter used only to pace between-game ads</li>
+          </ul>
+          <p>
+            This data never leaves your device and is permanently removed if you clear browser storage
+            or uninstall the iOS app.
+          </p>
+        </div>
+
+        <div class="policy-block" data-searchable>
+          <h3>3. Third-Party Advertising (Google AdMob &amp; Google UMP)</h3>
+          <p>
+            The iOS version of Flintknapping Floor integrates the <strong>Google Mobile Ads SDK
+            (Google AdMob)</strong> and <strong>Google User Messaging Platform (UMP)</strong> to
+            display banner ads, between-game interstitial ads, and optional rewarded ads. When ads are
+            requested and displayed, Google and its certified advertising technology partners may
+            automatically collect and process certain information in accordance with Google's policies:
+          </p>
+          <ul>
+            <li>
+              <strong>Identifiers:</strong> Device and advertising identifiers (including Apple's
+              Identifier for Advertisers / IDFA only if you grant permission through iOS App Tracking
+              Transparency, as well as vendor or app-set identifiers).
+            </li>
+            <li>
+              <strong>Location (Coarse):</strong> Approximate region/country inferred from your IP
+              address for ad delivery and regulatory compliance (we do not request precise GPS
+              location).
+            </li>
+            <li>
+              <strong>Ad &amp; Usage Interaction Data:</strong> Ad impressions, clicks, rewarded-ad
+              completion events, and Apple SKAdNetwork attribution signals used for frequency capping,
+              measurement, and fraud prevention.
+            </li>
+            <li>
+              <strong>Diagnostics:</strong> SDK crash logs, performance metrics, and technical device
+              information (OS version, screen size, language) needed to render ads reliably.
+            </li>
+          </ul>
+          <p>
+            You can review how Google handles data in apps using AdMob here:
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>
+            and
+            <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google Uses Information From Sites or Apps That Use Our Services</a>.
+          </p>
+        </div>
+
+        <div class="policy-block" data-searchable>
+          <h3>4. Your Privacy Controls, Tracking &amp; Regional Rights</h3>
+          <ul>
+            <li>
+              <strong>iOS App Tracking Transparency (ATT):</strong> Where applicable, iOS may ask
+              whether you allow tracking across other companies' apps and websites. You can change or
+              revoke this permission anytime in <em>iOS Settings → Privacy &amp; Security → Tracking</em>.
+              Declining tracking never locks you out of the game; you will still receive non-personalized
+              or contextual ads.
+            </li>
+            <li>
+              <strong>Google Ad Personalization:</strong> You can manage ad personalization preferences
+              at <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">adssettings.google.com</a>
+              and via iOS Settings → Privacy &amp; Security → Apple Advertising.
+            </li>
+            <li>
+              <strong>EEA, UK &amp; Switzerland Users (GDPR):</strong> Where required by law, Google's
+              User Messaging Platform (UMP) presents a consent choice before serving personalized ads.
+              You have the right to withdraw consent, request non-personalized ads, or exercise rights
+              of access, correction, erasure, and objection with Google as an independent controller for
+              advertising data.
+            </li>
+            <li>
+              <strong>California &amp; U.S. State Privacy Rights (CCPA / CPRA):</strong> We do not sell
+              personal information for money. To opt out of cross-context behavioral ("personalized")
+              advertising by third-party ad partners, disable tracking in iOS Settings or opt out via
+              Google Ad Settings. Local game data can be deleted anytime by uninstalling the app.
+            </li>
+          </ul>
+        </div>
+
+        <div class="policy-block" data-searchable>
+          <h3>5. Children's Privacy</h3>
+          <p>
+            Flintknapping Floor is intended for a general audience and is not directed to children
+            under the age of 13 (or the minimum digital consent age in your country). We do not
+            knowingly collect personal information from children. If you believe a child has provided
+            personal information through an external support channel, please contact us via GitHub
+            Issues so we can promptly remove it.
+          </p>
+        </div>
+
+        <div class="policy-block" data-searchable>
+          <h3>6. Data Retention &amp; Security</h3>
+          <p>
+            Gameplay progress and settings remain solely on your device until you uninstall the app or
+            clear storage. Advertising and diagnostic data collected by Google AdMob is retained and
+            secured under Google's own retention schedules and security practices.
+          </p>
+        </div>
+
+        <div class="policy-block" data-searchable>
+          <h3>7. Changes to This Privacy Policy &amp; Contact</h3>
+          <p>
+            We may update this Privacy Policy as the game evolves or as App Store and advertising
+            requirements change. Any updates will be published on this page with a revised Effective
+            Date. For support or privacy inquiries, please contact the developer at
+            <a href="https://github.com/Woodsroamer802/FlintKnapping/issues" target="_blank" rel="noopener noreferrer">github.com/Woodsroamer802/FlintKnapping/issues</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Flintknapping Floor · Official Support &amp; Privacy Page</span>
+      <span>
+        <a href="https://github.com/Woodsroamer802/FlintKnapping" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        &nbsp;·&nbsp;
+        <a href="#privacy">Privacy Policy</a>
+        &nbsp;·&nbsp;
+        <a href="#top">Back to top</a>
+      </span>
+    </footer>
+
+    <script>
+      (() => {
+        const input = document.getElementById('search-input')
+        const clearBtn = document.getElementById('search-clear')
+        const resetInline = document.getElementById('search-reset-inline')
+        const statusEl = document.getElementById('search-status')
+        const countEl = document.getElementById('search-count')
+        const noResults = document.getElementById('no-results')
+        const sections = Array.from(document.querySelectorAll('[data-section]'))
+        const items = Array.from(document.querySelectorAll('[data-searchable]'))
+        const originals = new Map(items.map((el) => [el, el.innerHTML]))
+
+        function escapeRegExp(text) {
+          return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        }
+
+        function highlightElement(el, terms) {
+          el.innerHTML = originals.get(el)
+          if (!terms.length) return
+          const regex = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi')
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          const nodes = []
+          let node = walker.nextNode()
+          while (node) {
+            if (node.nodeValue && node.nodeValue.trim() && !node.parentElement?.closest('script, style, mark')) {
+              nodes.push(node)
+            }
+            node = walker.nextNode()
+          }
+          for (const textNode of nodes) {
+            const value = textNode.nodeValue
+            if (!regex.test(value)) continue
+            regex.lastIndex = 0
+            const frag = document.createDocumentFragment()
+            let last = 0
+            let match = regex.exec(value)
+            while (match) {
+              if (match.index > last) frag.appendChild(document.createTextNode(value.slice(last, match.index)))
+              const mark = document.createElement('mark')
+              mark.textContent = match[0]
+              frag.appendChild(mark)
+              last = match.index + match[0].length
+              match = regex.exec(value)
+            }
+            if (last < value.length) frag.appendChild(document.createTextNode(value.slice(last)))
+            textNode.replaceWith(frag)
+          }
+        }
+
+        function runSearch() {
+          const query = input.value.trim()
+          const terms = query
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean)
+
+          clearBtn.classList.toggle('visible', query.length > 0)
+
+          if (!terms.length) {
+            for (const item of items) {
+              item.classList.remove('hidden')
+              item.innerHTML = originals.get(item)
+            }
+            for (const wrap of document.querySelectorAll('.table-wrap')) wrap.classList.remove('hidden')
+            for (const section of sections) section.classList.remove('hidden')
+            statusEl.classList.remove('visible')
+            noResults.classList.remove('visible')
+            return
+          }
+
+          let matches = 0
+          for (const section of sections) {
+            const sectionItems = Array.from(section.querySelectorAll('[data-searchable]'))
+            const sectionHeadingText = (section.querySelector('h2')?.textContent || '').toLowerCase()
+            const headingMatched = terms.every((t) => sectionHeadingText.includes(t))
+            let sectionVisible = 0
+
+            for (const item of sectionItems) {
+              const plain = (originals.get(item) || '').replace(/<[^>]+>/g, ' ').toLowerCase()
+              const hit = headingMatched || terms.every((t) => plain.includes(t))
+              item.classList.toggle('hidden', !hit)
+              highlightElement(item, hit ? terms : [])
+              if (hit) {
+                sectionVisible += 1
+                matches += 1
+                if (item.tagName === 'DETAILS') item.open = true
+              }
+            }
+
+            // Hide table wrappers when all rows inside are hidden
+            for (const wrap of section.querySelectorAll('.table-wrap')) {
+              const anyRow = Array.from(wrap.querySelectorAll('tbody tr[data-searchable]')).some(
+                (tr) => !tr.classList.contains('hidden'),
+              )
+              wrap.classList.toggle('hidden', !anyRow)
+            }
+
+            section.classList.toggle('hidden', sectionVisible === 0)
+          }
+
+          countEl.textContent =
+            matches === 1 ? `1 matching entry for "${query}"` : `${matches} matching entries for "${query}"`
+          statusEl.classList.toggle('visible', true)
+          noResults.classList.toggle('visible', matches === 0)
+        }
+
+        function reset() {
+          input.value = ''
+          runSearch()
+          input.focus()
+        }
+
+        input.addEventListener('input', runSearch)
+        clearBtn.addEventListener('click', reset)
+        resetInline.addEventListener('click', reset)
+
+        window.addEventListener('keydown', (event) => {
+          if (event.key === '/' && document.activeElement !== input) {
+            event.preventDefault()
+            input.focus()
+          } else if (event.key === 'Escape' && document.activeElement === input && input.value) {
+            reset()
+          }
+        })
+      })()
+    </script>
+  </body>
+</html>

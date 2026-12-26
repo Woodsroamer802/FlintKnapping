@@ -62,14 +62,16 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
         }
 
         MobileAds.shared.start { [weak self] _ in
-            guard let self else { return }
-            self.sdkReady = true
-            self.banner.rootViewController = self.presenter()
-            self.banner.load(Request())
-            self.preloadFullScreenAds()
-            if let pending = self.pendingShow {
-                self.pendingShow = nil
-                self.showAd(pending)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.sdkReady = true
+                self.banner.rootViewController = self.presenter()
+                self.banner.load(Request())
+                self.preloadFullScreenAds()
+                if let pending = self.pendingShow {
+                    self.pendingShow = nil
+                    self.showAd(pending)
+                }
             }
         }
     }

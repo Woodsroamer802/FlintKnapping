@@ -254,6 +254,7 @@ function pageChrome(): string {
     state.screen === 'play' || nativeAds()
       ? ''
       : `<aside class="ad-banner" aria-label="Test ad"><span>Test ad</span></aside>`
+  const extAttrs = nativeAds() ? 'rel="noopener"' : 'target="_blank" rel="noopener noreferrer"'
   const settings = state.settingsOpen
     ? `<div class="settings-panel" role="dialog" aria-label="Settings">
         <p class="settings-title">Noise</p>
@@ -261,6 +262,10 @@ function pageChrome(): string {
           <input id="noise-volume" type="range" min="0" max="100" value="${Math.round(noiseVolume() * 100)}" />
         </label>
         <button class="secondary bark" data-action="toggle-noise" type="button">${noiseMuted() ? 'Turn noise on' : 'Turn noise off'}</button>
+        <div class="settings-links">
+          <a class="settings-link" href="https://woodsroamer802.github.io/FlintKnapping/public/support/" ${extAttrs}>Support &amp; Tutorial</a>
+          <a class="settings-link" href="https://woodsroamer802.github.io/FlintKnapping/public/support/#privacy" ${extAttrs}>Privacy Policy</a>
+        </div>
         <button class="primary bark" data-action="close-settings" type="button">Close</button>
       </div>`
     : ''

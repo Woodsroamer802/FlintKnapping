@@ -765,6 +765,11 @@ body[data-screen="blank"] .purse {
   box-shadow: inset 0 0 0 2px #e0b089;
 }
 
+.tool-example.recommended {
+  box-shadow: inset 0 0 0 2px rgba(255, 214, 128, 0.92), 0 0 18px rgba(255, 194, 88, 0.45);
+  background: rgba(255, 216, 140, 0.14);
+}
+
 .tool-picture {
   width: 112px;
   height: 112px;
@@ -1087,6 +1092,44 @@ body[data-screen="stone"] .settings-btn {
 .pouch-btn svg {
   width: 58px;
   height: 58px;
+}
+
+.pouch-btn.suggest {
+  border-color: rgba(255, 214, 128, 0.95);
+  box-shadow: 0 0 0 3px rgba(255, 194, 88, 0.35), 0 0 20px rgba(255, 186, 72, 0.6);
+  animation: pouch-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pouch-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(255, 194, 88, 0.32), 0 0 14px rgba(255, 186, 72, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 210, 120, 0.48), 0 0 24px rgba(255, 196, 88, 0.78);
+  }
+}
+
+.tool-hint {
+  position: absolute;
+  top: calc(104px + env(safe-area-inset-top));
+  right: 10px;
+  z-index: 2;
+  max-width: min(260px, calc(100% - 20px));
+  padding: 7px 13px;
+  border-radius: 14px;
+  border: 1.5px solid #c69a5c;
+  background: linear-gradient(180deg, #f8efe0 0%, #ead8b8 100%);
+  color: #7c3814;
+  font-family: "Walter Turncoat", "Segoe Print", cursive;
+  font-size: 0.86rem;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(10, 6, 4, 0.45);
+  text-shadow: 0.5px 0.6px 0 rgba(255, 244, 224, 0.75);
+}
+
+.tool-hint[hidden] {
+  display: none;
 }
 
 .icon-btn:disabled { opacity: 0.35; }

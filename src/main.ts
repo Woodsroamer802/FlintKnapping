@@ -30,18 +30,22 @@ import {
   saveShells,
   type Difficulty,
 } from './market.ts'
-import { POINTS, pointPreviewPath, type PointId } from './points.ts'
+import { POINTS, fluteSpec, pointPreviewPath, type PointId } from './points.ts'
 import {
   SAMPLE_COUNT,
   angleAt,
   angleDelta,
+  applyFluteStrike,
   applyStrike,
   barBands,
+  fluteBarBands,
   hitZoneScale,
   clamp,
   createPiece,
   createSpall,
   gradePiece,
+  indexAt,
+  isFluteTool,
   massOutside,
   nearestEdge,
   progressOf,
@@ -332,8 +336,70 @@ function dotSpeed(): number {
   return pressureFlaking() ? speed * 0.7 : speed
 }
 
+type ToolHint = {
+  tools: ToolId[]
+  label: string
+}
+
+function fluteReady(): boolean {
+  if (!state.piece || state.piece.broken || state.piece.flute) return false
+  if (!fluteSpec(state.pointId)) return false
+  const prog = progress()
+  return prog >= 0.78 || (prog >= 0.7 && massOutside(state.piece) <= state.startMass * 0.16)
+}
+
+function flutingAttempt(): boolean {
+  return (
+    fluteReady() &&
+    isFluteTool(state.toolId) &&
+    state.spot !== null &&
+    angleDelta(state.spot.angle, Math.PI / 2) <= 0.24
+  )
+}
+
 function finishReady(): boolean {
+  if (fluteSpec(state.pointId) && !state.piece?.flute) return false
   return progress() >= (state.pointId === 'freestyle' ? 0.4 : 0.62)
+}
+
+function easyToolSuggestion(): ToolHint | null {
+  if (state.difficulty !== 'easy' || !state.piece || !state.toolId || state.piece.broken) return null
+  if (fluteReady()) {
+    if (!isFluteTool(state.toolId)) {
+      return { tools: ['hammerstone', 'billet', 'bopper'], label: 'Switch to hammerstone or bopper to flute' }
+    }
+    return null
+  }
+  const prog = progress()
+  const used = new Set(state.piece.toolsUsed ?? [])
+  const hasBopper = used.has('billet') || used.has('bopper')
+  const needHammer = hammerRequired()
+
+  if (needHammer && !used.has('hammerstone') && prog < 0.35 && state.toolId !== 'hammerstone') {
+    return { tools: ['hammerstone'], label: 'Start with the hammerstone' }
+  }
+  if (!needHammer && state.toolId === 'hammerstone' && prog < 0.7) {
+    return { tools: ['billet', 'bopper'], label: 'Switch to a bopper' }
+  }
+  if (state.toolId === 'hammerstone' && prog >= 0.35) {
+    return { tools: ['billet', 'bopper'], label: 'Switch to a bopper' }
+  }
+  if ((state.toolId === 'flaker' || state.toolId === 'notcher') && prog < 0.55 && !hasBopper) {
+    return { tools: ['billet', 'bopper'], label: 'Switch to a bopper to thin' }
+  }
+  if (prog >= 0.7 && isFluteTool(state.toolId)) {
+    return { tools: ['flaker'], label: 'Switch to the antler tine' }
+  }
+  if (
+    state.pointId === 'cahokia' &&
+    prog >= 0.82 &&
+    used.has('flaker') &&
+    !used.has('notcher') &&
+    state.toolId !== 'notcher'
+  ) {
+    return { tools: ['notcher'], label: 'Try the notching tool' }
+  }
+  return null
 }
 
 function arrowSpeed(): number {
@@ -1108,9 +1174,10 @@ function difficultyView(): string {
 }
 
 function toolView(): string {
+  const hint = state.resumePlay ? easyToolSuggestion() : null
   const examples = TOOLS.map(
     (item) => `
-      <button class="tool-example ${state.toolId === item.id ? 'selected' : ''}" data-tool="${item.id}" type="button" aria-label="${item.name}">
+      <button class="tool-example ${state.toolId === item.id ? 'selected' : ''} ${hint?.tools.includes(item.id) ? 'recommended' : ''}" data-tool="${item.id}" type="button" aria-label="${item.name}">
         ${toolPicture(item.id)}
       </button>
     `,
@@ -1146,6 +1213,7 @@ function toolView(): string {
 }
 
 function playView(): string {
+  const hint = !state.tutorial && state.phase === 'place' ? easyToolSuggestion() : null
   return `
     <main class="play-shell">
       <canvas id="bench" aria-label="Knapping bench"></canvas>
@@ -1157,7 +1225,7 @@ function playView(): string {
       </section>
       <div class="play-icons">
         <button class="icon-btn" data-action="leave" type="button" aria-label="Leave">${leftArrowhead()}</button>
-        <button class="icon-btn pouch-btn" data-action="change-tool" type="button" aria-label="Change tool">
+        <button class="icon-btn pouch-btn ${hint ? 'suggest' : ''}" data-action="change-tool" type="button" aria-label="Change tool">
           <svg viewBox="0 0 64 64" aria-hidden="true">
             <path d="M18 22 C16 14 24 8 32 8 C40 8 48 14 46 22 L52 50 C53 56 46 60 32 60 C18 60 11 56 12 50 Z" fill="#8a5534" stroke="#3a2216" stroke-width="2"/>
             <path d="M20 24 C28 20 36 20 44 24" fill="none" stroke="#d7b48a" stroke-width="2.4"/>
@@ -1175,6 +1243,7 @@ function playView(): string {
           </svg>
         </button>
       </div>
+      <button class="tool-hint" id="tool-hint" data-action="change-tool" type="button" ${hint ? '' : 'hidden'}>${hint?.label ?? ''}</button>
       ${state.tutorial ? tutorialView() : ''}
     </main>
   `
@@ -1658,7 +1727,18 @@ function onCanvasPointer(event: PointerEvent): void {
   if (edge.distance > 0.28 && edge.radius > piece().radii[edge.index] + 0.05) return
   if (edge.radius < piece().radii[edge.index] * 0.42) return
 
-  state.spot = { index: edge.index, angle: angleAt(edge.index) }
+  const tappedAngle = angleAt(edge.index)
+  if (
+    fluteReady() &&
+    isFluteTool(state.toolId) &&
+    state.difficulty !== 'expert' &&
+    angleDelta(tappedAngle, Math.PI / 2) <= 0.24
+  ) {
+    const baseIndex = indexAt(Math.PI / 2)
+    state.spot = { index: baseIndex, angle: Math.PI / 2 }
+  } else {
+    state.spot = { index: edge.index, angle: tappedAngle }
+  }
   state.travel = state.spot.angle + Math.PI
   motion.arrow = state.spot.angle
   motion.arrowDir = 1
@@ -1718,18 +1798,32 @@ function startLength(): void {
 
 function settleStrike(): void {
   if (!state.spot) return
-  const result = applyStrike(
-    piece(),
-    stone(),
-    tool(),
-    state.spot,
-    state.accuracy,
-    state.power,
-    state.travel,
-    pressureFlaking() ? state.length : undefined,
-    state.difficulty,
-    progress(),
-  )
+  const spec = fluteSpec(state.pointId)
+  const result =
+    spec && flutingAttempt()
+      ? applyFluteStrike(
+          piece(),
+          stone(),
+          tool(),
+          state.spot,
+          state.accuracy,
+          state.power,
+          state.travel,
+          spec,
+          state.difficulty,
+        )
+      : applyStrike(
+          piece(),
+          stone(),
+          tool(),
+          state.spot,
+          state.accuracy,
+          state.power,
+          state.travel,
+          pressureFlaking() ? state.length : undefined,
+          state.difficulty,
+          progress(),
+        )
   state.result = result
   state.phase = 'resolve'
   state.lockUntil = performance.now() + 700
@@ -1747,7 +1841,11 @@ function settleStrike(): void {
       render()
       return
     }
-    if (progress() >= 0.97 && massOutside(piece()) < state.startMass * 0.06) {
+    if (result.fluted && piece().flute) {
+      finishPiece()
+      return
+    }
+    if (finishReady() && progress() >= 0.97 && massOutside(piece()) < state.startMass * 0.06) {
       finishPiece()
       return
     }
@@ -1755,7 +1853,7 @@ function settleStrike(): void {
     state.spot = null
     updatePlayChrome()
     saveProgress()
-  }, 900)
+  }, result.fluted ? 1050 : 900)
 }
 
 function spawnFlake(result: StrikeResult): void {
@@ -1850,6 +1948,7 @@ function draw(): void {
   drawBench(ctx, w, h)
   drawPiece(ctx, state.piece, stone(), state.screen === 'result')
   if (state.screen === 'play' && state.pointId !== 'freestyle') drawGhost(ctx)
+  if (state.screen === 'play' && state.phase === 'place' && fluteReady() && state.difficulty !== 'expert') drawFluteSpot(ctx)
   if (state.screen === 'play' && state.spot && state.phase !== 'resolve') drawAim(ctx)
   if (state.screen === 'play' && state.phase === 'resolve' && state.spot) drawImpact(ctx)
   drawParticles(ctx)
@@ -2045,6 +2144,7 @@ function drawPiece(
   c.clip()
   drawCortex(c, current, def)
   drawScars(c, current, def)
+  if (current.flute) drawFlute(c, current, def)
   drawSheen(c, def)
   if (def.finish === 'grain') drawGrain(c)
   if (def.finish === 'chalk') drawChalk(c)
@@ -2249,6 +2349,107 @@ function drawBilletScar(
   }
 }
 
+function drawFlute(c: CanvasRenderingContext2D, current: StonePiece, def: StoneDef): void {
+  const flute = current.flute
+  if (!flute) return
+  const baseR = radiusAt(current, Math.PI / 2)
+  const tipR = radiusAt(current, -Math.PI / 2)
+  const faceLen = Math.max(0.4, baseR + tipR)
+  const len = clamp(flute.ratio, 0.06, 1) * faceLen
+  const halfW = clamp(0.115 + (1 - current.thickness) * 0.015, 0.095, 0.135)
+  const endW = halfW * (flute.stepped ? 0.86 : 0.68)
+
+  c.save()
+  c.translate(0, baseR)
+  c.rotate(flute.travel)
+
+  const channel = c.createLinearGradient(0, -halfW, 0, halfW)
+  channel.addColorStop(0, def.bodyDark)
+  channel.addColorStop(0.35, def.scar)
+  channel.addColorStop(0.7, def.scar)
+  channel.addColorStop(1, def.bodyDark)
+
+  c.beginPath()
+  c.moveTo(-0.08, -halfW)
+  c.bezierCurveTo(len * 0.35, -halfW * 0.98, len * 0.72, -endW * 1.04, len * 0.92, -endW)
+  if (flute.stepped) {
+    c.lineTo(len, -endW * 0.88)
+    c.lineTo(len, endW * 0.88)
+    c.lineTo(len * 0.92, endW)
+  } else {
+    c.quadraticCurveTo(len * 1.04, 0, len * 0.92, endW)
+  }
+  c.bezierCurveTo(len * 0.72, endW * 1.04, len * 0.35, halfW * 0.98, -0.08, halfW)
+  c.closePath()
+  c.fillStyle = channel
+  c.globalAlpha = 0.84
+  c.fill()
+
+  c.fillStyle = 'rgba(12, 8, 6, 0.2)'
+  c.globalAlpha = 0.75
+  c.fill()
+
+  // Stroke only the lateral margins and feathered termination (open at the basal platform)
+  c.beginPath()
+  c.moveTo(-0.08, -halfW)
+  c.bezierCurveTo(len * 0.35, -halfW * 0.98, len * 0.72, -endW * 1.04, len * 0.92, -endW)
+  if (flute.stepped) {
+    c.lineTo(len, -endW * 0.88)
+    c.lineTo(len, endW * 0.88)
+    c.lineTo(len * 0.92, endW)
+  } else {
+    c.quadraticCurveTo(len * 1.04, 0, len * 0.92, endW)
+  }
+  c.bezierCurveTo(len * 0.72, endW * 1.04, len * 0.35, halfW * 0.98, -0.08, halfW)
+  c.strokeStyle = 'rgba(255, 246, 224, 0.72)'
+  c.lineWidth = 0.01
+  c.globalAlpha = 0.88
+  c.stroke()
+
+  c.strokeStyle = 'rgba(24, 16, 10, 0.28)'
+  c.lineWidth = 0.006
+  c.globalAlpha = 0.7
+  const steps = Math.max(3, Math.round(len * 7))
+  for (let i = 1; i < steps; i += 1) {
+    const along = (i / steps) * len * 0.88
+    const spread = (halfW + (endW - halfW) * (i / steps)) * 0.74
+    c.beginPath()
+    c.moveTo(along, -spread)
+    c.quadraticCurveTo(along + 0.032, 0, along, spread)
+    c.stroke()
+  }
+
+  if (flute.stepped) {
+    c.strokeStyle = 'rgba(20, 12, 8, 0.72)'
+    c.lineWidth = 0.014
+    c.beginPath()
+    c.moveTo(len, -endW * 0.92)
+    c.lineTo(len, endW * 0.92)
+    c.stroke()
+  }
+
+  c.globalAlpha = 1
+  c.restore()
+}
+
+function drawFluteSpot(c: CanvasRenderingContext2D): void {
+  if (!state.piece) return
+  const baseIdx = indexAt(Math.PI / 2)
+  const r = state.piece.radii[baseIdx] ?? 0.36
+  const x = layout.cx + Math.cos(Math.PI / 2) * r * layout.scale
+  const y = layout.cy + Math.sin(Math.PI / 2) * r * layout.scale
+
+  c.save()
+  c.fillStyle = '#0e0d0c'
+  c.strokeStyle = 'rgba(246, 238, 222, 0.88)'
+  c.lineWidth = 1.6
+  c.beginPath()
+  c.arc(x, y, 5.5, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  c.restore()
+}
+
 function drawSheen(c: CanvasRenderingContext2D, def: StoneDef): void {
   const sheen = c.createRadialGradient(-0.28, -0.34, 0.05, -0.1, -0.1, 0.9)
   sheen.addColorStop(0, def.sheen)
@@ -2401,7 +2602,8 @@ function paintPower(): void {
     slider.style.left = `${motion.slider * 100}%`
     return
   }
-  const bands = barBands(stepped, state.difficulty, zoneScale)
+  const spec = flutingAttempt() ? fluteSpec(state.pointId) : null
+  const bands = spec ? fluteBarBands(spec, state.difficulty, zoneScale) : barBands(stepped, state.difficulty, zoneScale)
   const pct = (value: number) => `${(value * 100).toFixed(2)}%`
   bar.style.background = `linear-gradient(90deg,
     #c4332a 0%,
@@ -2426,6 +2628,14 @@ function updatePlayChrome(): void {
   zone?.classList.toggle('length-zone', state.phase === 'length')
   const finish = app.querySelector<HTMLButtonElement>('[data-action="finish"]')
   if (finish) finish.disabled = !finishReady()
+  const hint = !state.tutorial && state.phase === 'place' ? easyToolSuggestion() : null
+  const pouch = app.querySelector<HTMLButtonElement>('.pouch-btn')
+  pouch?.classList.toggle('suggest', hint !== null)
+  const hintEl = app.querySelector<HTMLButtonElement>('#tool-hint')
+  if (hintEl) {
+    hintEl.textContent = hint?.label ?? ''
+    hintEl.hidden = hint === null
+  }
   paintPower()
 }
 

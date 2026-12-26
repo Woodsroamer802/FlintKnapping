@@ -11,12 +11,18 @@ export type PointId =
   | 'cahokia'
   | 'fishtail'
 
+export type FluteSpec = {
+  min: number
+  max: number
+}
+
 export type PointDef = {
   id: PointId
   name: string
   place: string
   blurb: string
   serrated?: boolean
+  flute?: FluteSpec
   outline: Array<[number, number]>
 }
 
@@ -124,7 +130,8 @@ export const POINTS: PointDef[] = [
     id: 'clovis',
     name: 'Clovis Point',
     place: 'North America',
-    blurb: 'A lance-shaped point, widest near the base, with a concave hafting end.',
+    blurb: 'A lance-shaped point, widest near the base, with a concave hafting end and a 30–50% channel flute.',
+    flute: { min: 0.3, max: 0.5 },
     outline: [
       [0, -1.02],
       [0.18, -0.66],
@@ -144,7 +151,8 @@ export const POINTS: PointDef[] = [
     id: 'folsom',
     name: 'Folsom Point',
     place: 'North America',
-    blurb: 'A smaller lance point with a deep concave base and a slight waist.',
+    blurb: 'A smaller lance point with a deep concave base, a slight waist, and a long 60–100% flute.',
+    flute: { min: 0.6, max: 1 },
     outline: [
       [0, -0.92],
       [0.14, -0.58],
@@ -265,6 +273,11 @@ export function pointById(id: PointId): PointDef {
   const point = POINTS.find((item) => item.id === id)
   if (!point) throw new Error(`Unknown point ${id}`)
   return point
+}
+
+export function fluteSpec(id: PointId | 'freestyle' | null): FluteSpec | null {
+  if (!id || id === 'freestyle') return null
+  return pointById(id).flute ?? null
 }
 
 export function pointRadii(id: PointId, sampleCount: number, angleAt: (index: number) => number): number[] {

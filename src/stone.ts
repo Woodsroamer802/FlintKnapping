@@ -1,5 +1,5 @@
 import type { StoneDef, ToolDef, ToolId } from './data.ts'
-import { pointRadii, type PointId } from './points.ts'
+import { fluteSpec, pointRadii, type FluteSpec, type PointId } from './points.ts'
 import { matchOutline } from './shapes.ts'
 
 export const SAMPLE_COUNT = 128
@@ -31,6 +31,15 @@ export type Flaw = {
 
 export type Difficulty = 'easy' | 'moderate' | 'expert'
 
+export type FluteScar = {
+  ratio: number
+  quality: number
+  travel: number
+  angle: number
+  tool: ToolId
+  stepped?: boolean
+}
+
 export type StonePiece = {
   radii: number[]
   original: number[]
@@ -43,6 +52,7 @@ export type StonePiece = {
   breakAngle: number
   toolsUsed: ToolId[]
   notches?: boolean[]
+  flute?: FluteScar
 }
 
 export type StrikeSpot = {
@@ -55,6 +65,7 @@ export type StrikeResult = {
   title: string
   detail: string
   quality: number
+  fluted?: boolean
 }
 
 let activePoint: PointId = 'clovis'
@@ -274,6 +285,173 @@ export function zoneAt(value: number, stepped: boolean, difficulty: Difficulty =
   if (value >= bands.green0 && value <= bands.green1) return 'green'
   if (value >= bands.yellow0 && value <= bands.yellow1) return 'yellow'
   return 'red'
+}
+
+export function isFluteTool(toolId: ToolId | null): boolean {
+  return toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper'
+}
+
+export function fluteBarBands(spec: FluteSpec, difficulty: Difficulty = 'easy', zoneScale = 1): BarBands {
+  const rawMin = spec.min
+  const rawMax = Math.min(0.94, spec.max)
+  const center = (rawMin + rawMax) / 2
+  let width = (rawMax - rawMin) * zoneScale
+  if (difficulty === 'moderate') width *= 0.8
+  const green0 = clamp(center - width / 2, 0.08, 0.9)
+  const green1 = clamp(center + width / 2, green0 + 0.06, 0.95)
+  const leftRed = spec.max >= 0.95 ? (difficulty === 'moderate' ? 0.18 : 0.14) : difficulty === 'moderate' ? 0.12 : 0.1
+  const rightRed = spec.max >= 0.95 ? (difficulty === 'moderate' ? 0.06 : 0.04) : difficulty === 'moderate' ? 0.18 : 0.16
+  return {
+    green0,
+    green1,
+    yellow0: Math.min(leftRed, green0 - 0.04),
+    yellow1: Math.max(1 - rightRed, green1 + 0.01),
+  }
+}
+
+function fluteRatioForPower(spec: FluteSpec, power: number, bands: BarBands): number {
+  if (power >= bands.green0 && power <= bands.green1) {
+    const t = (power - bands.green0) / Math.max(0.001, bands.green1 - bands.green0)
+    return clamp(spec.min + t * (spec.max - spec.min), 0.06, 1)
+  }
+  if (power < bands.green0) {
+    const t = clamp(power / Math.max(0.001, bands.green0), 0, 1)
+    return clamp(0.06 + t * Math.max(0.04, spec.min - 0.07), 0.06, Math.max(0.08, spec.min - 0.01))
+  }
+  const t = clamp((power - bands.green1) / Math.max(0.001, 1 - bands.green1), 0, 1)
+  return clamp(spec.max + 0.01 + t * Math.min(0.35, 1 - spec.max + 0.02), spec.min, 1)
+}
+
+export function applyFluteStrike(
+  piece: StonePiece,
+  stone: StoneDef,
+  tool: ToolDef,
+  spot: StrikeSpot,
+  accuracy: number,
+  power: number,
+  travel: number,
+  spec: FluteSpec,
+  difficulty: Difficulty = 'easy',
+): StrikeResult {
+  piece.strikes += 1
+  if (!piece.toolsUsed) piece.toolsUsed = []
+  if (!piece.toolsUsed.includes(tool.id)) piece.toolsUsed.push(tool.id)
+
+  const aimOff = angleDelta(travel, -Math.PI / 2)
+  if (accuracy < 0.28 || aimOff > 0.48) {
+    nick(piece, spot, 0.01)
+    piece.flaws.push({ angle: spot.angle, kind: 'nick' })
+    return {
+      kind: 'glance',
+      title: 'Glancing blow',
+      detail: 'The flute strike missed the basal platform. Aim toward the tip and strike again.',
+      quality: accuracy,
+      fluted: false,
+    }
+  }
+
+  const zoneScale = hitZoneScale(piece, spot.angle)
+  const bands = fluteBarBands(spec, difficulty === 'expert' ? 'easy' : difficulty, zoneScale)
+  const ratio = fluteRatioForPower(spec, power, bands)
+  const pct = Math.round(ratio * 100)
+  const aimScore = clamp(1 - aimOff / 0.5, 0.35, 1)
+
+  if (difficulty === 'expert') {
+    const powerMiss =
+      power >= bands.green0 && power <= bands.green1
+        ? 0
+        : clamp(Math.abs(power - (power < bands.green0 ? bands.green0 : bands.green1)) / 0.45, 0, 1)
+    const miss = Math.max(clamp(1 - accuracy, 0, 1), powerMiss, clamp(aimOff / 0.72, 0, 1))
+    if (miss > 0.35 || (spec.max >= 0.95 && power > 0.97)) {
+      piece.broken = true
+      piece.breakAngle = spot.angle
+      return {
+        kind: 'shatter',
+        title: 'End shock',
+        detail: 'The flute strike broke the point right at the finish.',
+        quality: 0,
+        fluted: true,
+      }
+    }
+    const short = ratio < spec.min
+    const long = ratio > spec.max
+    const quality = clamp(accuracy * 0.65 + aimScore * 0.35 - (short || long ? 0.2 : 0), 0.25, 1)
+    if (miss >= 0.2 || short || long) piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
+    piece.flute = { ratio, quality, travel, angle: spot.angle, tool: tool.id, stepped: short }
+    piece.thickness = clamp(piece.thickness - 0.14, 0.18, 1)
+    if (quality > 0.7 && !short && !long) piece.cleanFlakes += 1
+    clearSteps(piece, spot.angle)
+    return {
+      kind: short ? 'short' : long ? 'overshot' : 'clean',
+      title: short ? 'Short flute' : long ? 'Long flute' : 'Clean flute',
+      detail: `The channel flake ran ${pct}% toward the tip.`,
+      quality,
+      fluted: true,
+    }
+  }
+
+  const zone: BarZone =
+    power >= bands.green0 && power <= bands.green1
+      ? 'green'
+      : power >= bands.yellow0 && power <= bands.yellow1
+        ? 'yellow'
+        : 'red'
+
+  if (zone === 'red') {
+    const chance = clamp(0.36 + stone.brittleness * 0.36 + (1 - piece.thickness) * 0.16, 0.34, 0.84)
+    if (Math.random() < chance) {
+      piece.broken = true
+      piece.breakAngle = spot.angle
+      return {
+        kind: 'shatter',
+        title: 'End shock',
+        detail: 'The flute blow landed in the red and snapped the point.',
+        quality: 0,
+        fluted: true,
+      }
+    }
+    const quality = clamp(accuracy * 0.45 * aimScore, 0.2, 0.6)
+    piece.flaws.push({ angle: spot.angle, kind: 'hinge' })
+    piece.flute = { ratio, quality, travel, angle: spot.angle, tool: tool.id, stepped: true }
+    piece.thickness = clamp(piece.thickness - 0.1, 0.18, 1)
+    return {
+      kind: 'overshot',
+      title: 'Heavy flute',
+      detail: `The flute ran ${pct}% up the face, and the point held.`,
+      quality,
+      fluted: true,
+    }
+  }
+
+  if (zone === 'yellow') {
+    const short = ratio < spec.min
+    const quality = clamp(accuracy * 0.55 + aimScore * 0.25, 0.3, 0.78)
+    if (short) piece.flaws.push({ angle: spot.angle, kind: 'step' })
+    piece.flute = { ratio, quality, travel, angle: spot.angle, tool: tool.id, stepped: short }
+    piece.thickness = clamp(piece.thickness - 0.11, 0.18, 1)
+    return {
+      kind: short ? 'short' : 'overshot',
+      title: short ? 'Short flute' : 'Long flute',
+      detail: short
+        ? `The flute hinged short at ${pct}% up the face.`
+        : `The flute ran past the mark to ${pct}% up the face.`,
+      quality,
+      fluted: true,
+    }
+  }
+
+  const quality = clamp(accuracy * 0.55 + aimScore * 0.35 + 0.15, 0, 1)
+  piece.flute = { ratio, quality, travel, angle: spot.angle, tool: tool.id, stepped: false }
+  piece.thickness = clamp(piece.thickness - 0.15, 0.18, 1)
+  piece.cleanFlakes += 1
+  clearSteps(piece, spot.angle)
+  return {
+    kind: 'clean',
+    title: 'Clean flute',
+    detail: `The channel flake ran ${pct}% toward the tip.`,
+    quality,
+    fluted: true,
+  }
 }
 
 export function idealPower(tool: ToolDef, stone: StoneDef, excess: number): number {
@@ -593,13 +771,40 @@ export function gradePiece(
     }
   }
 
+  const spec = freestyle ? null : fluteSpec(activePoint)
+  let flutePenalty = 0
+  let fluteNote = ''
+  if (spec) {
+    if (!piece.flute) {
+      flutePenalty = 16 * scale
+      fluteNote = ' The base was never fluted.'
+    } else {
+      const pct = Math.round(piece.flute.ratio * 100)
+      const rangeMiss =
+        piece.flute.ratio < spec.min
+          ? spec.min - piece.flute.ratio
+          : piece.flute.ratio > spec.max
+            ? piece.flute.ratio - spec.max
+            : 0
+      const angleMiss = angleDelta(piece.flute.travel, -Math.PI / 2)
+      flutePenalty = (rangeMiss * 42 + Math.max(0, angleMiss - 0.14) * 14) * scale
+      fluteNote =
+        rangeMiss === 0
+          ? ` The flute ran ${pct}% up the face.`
+          : piece.flute.ratio < spec.min
+            ? ` The flute stopped short at ${pct}%.`
+            : ` The flute ran long at ${pct}%.`
+    }
+  }
+
   let raw =
     100 -
     leftover * 118 -
     overcut * 64 -
     symmetry * 46 -
     flawPenalty -
-    thinMiss
+    thinMiss -
+    flutePenalty
   if (missingTools > 0) raw = Math.min(raw, 96 - missingTools)
   const score = Math.round(clamp(raw, 0, 100))
 
@@ -607,7 +812,7 @@ export function gradePiece(
     return {
       score,
       title: 'A finished point',
-      detail: gradeDetail(missingTools, requireHammer, 'The edges meet, the faces are thin, and the scars run clean.'),
+      detail: gradeDetail(missingTools, requireHammer, `The edges meet, the faces are thin, and the scars run clean.${fluteNote}`),
       payBase: 0,
       styleName: null,
     }
@@ -616,7 +821,7 @@ export function gradePiece(
     return {
       score,
       title: 'A serviceable point',
-      detail: 'It would hunt. A few scars still stand proud of the face.',
+      detail: `It would hunt. A few scars still stand proud of the face.${fluteNote}`,
       payBase: 0,
       styleName: null,
     }
@@ -625,7 +830,7 @@ export function gradePiece(
     return {
       score,
       title: 'A rough biface',
-      detail: 'The shape is there. The edges and the thickness still need work.',
+      detail: `The shape is there. The edges and the thickness still need work.${fluteNote}`,
       payBase: 0,
       styleName: null,
     }
@@ -633,7 +838,7 @@ export function gradePiece(
   return {
     score,
     title: 'A worked blank',
-    detail: 'Stone came off, but the piece never settled into a point.',
+    detail: `Stone came off, but the piece never settled into a point.${fluteNote}`,
     payBase: 0,
     styleName: null,
   }

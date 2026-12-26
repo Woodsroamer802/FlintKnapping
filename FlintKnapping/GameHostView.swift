@@ -37,6 +37,7 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
     private var rewardKind: AdKind?
     private var rewardEarned = false
     private var activeObserver: NSObjectProtocol?
+    private var attRetryCount = 0
 
     init(schemeHandler: GameSchemeHandler) {
         let configuration = WKWebViewConfiguration()
@@ -222,24 +223,38 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
     private func requestTrackingThenStartAds() {
         let status = ATTrackingManager.trackingAuthorizationStatus
         #if DEBUG
-        print("[FlintAds] ATT initial status=\(status.rawValue) appState=\(UIApplication.shared.applicationState.rawValue)")
+        print("[FlintAds] ATT initial status=\(status.rawValue) appState=\(UIApplication.shared.applicationState.rawValue) sceneState=\(window?.windowScene?.activationState.rawValue ?? -1)")
         #endif
         guard status == .notDetermined else {
             finishConsentAndStartAds()
             return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
             guard let self else { return }
-            guard UIApplication.shared.applicationState == .active else {
-                self.finishConsentAndStartAds()
+            let isForegroundActive =
+                UIApplication.shared.applicationState == .active &&
+                self.window?.windowScene?.activationState == .foregroundActive
+            guard isForegroundActive else {
+                if self.attRetryCount < 3 {
+                    self.attRetryCount += 1
+                    self.requestTrackingThenStartAds()
+                } else {
+                    self.finishConsentAndStartAds()
+                }
                 return
             }
             ATTrackingManager.requestTrackingAuthorization { [weak self] result in
                 DispatchQueue.main.async {
+                    guard let self else { return }
                     #if DEBUG
                     print("[FlintAds] ATT result status=\(result.rawValue)")
                     #endif
-                    self?.finishConsentAndStartAds()
+                    if result == .notDetermined && self.attRetryCount < 2 {
+                        self.attRetryCount += 1
+                        self.requestTrackingThenStartAds()
+                        return
+                    }
+                    self.finishConsentAndStartAds()
                 }
             }
         }

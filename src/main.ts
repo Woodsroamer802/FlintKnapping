@@ -22,12 +22,15 @@ import {
 } from './data.ts'
 import {
   STONE_PRICES,
+  clearSigned,
   heatTreat,
   clamshellIcon,
   loadShells,
   priceLabel,
+  readSigned,
   saleValue,
   saveShells,
+  writeSigned,
   type Difficulty,
 } from './market.ts'
 import { POINTS, fluteSpec, pointPreviewPath, type PointId } from './points.ts'
@@ -54,6 +57,8 @@ import {
   setFreestyle,
   isFreestyle,
   targetRadius,
+  type Flaw,
+  type FluteScar,
   type Scar,
   type StonePiece,
   type StrikeResult,
@@ -460,12 +465,132 @@ function markTutorialSeen(): void {
   }
 }
 
-function clearProgress(): void {
-  try {
-    localStorage.removeItem(SAVE_KEY)
-  } catch {
-    // A blocked store just means the next launch starts over.
+function isToolId(value: unknown): value is ToolId {
+  return value === 'hammerstone' || value === 'billet' || value === 'bopper' || value === 'flaker' || value === 'notcher'
+}
+
+function sanitizeRadii(raw: unknown): number[] | null {
+  if (!Array.isArray(raw) || raw.length !== SAMPLE_COUNT) return null
+  const out: number[] = new Array(SAMPLE_COUNT)
+  for (let i = 0; i < SAMPLE_COUNT; i += 1) {
+    const n = Number(raw[i])
+    if (!Number.isFinite(n)) return null
+    out[i] = clamp(n, 0.05, 2.5)
   }
+  return out
+}
+
+function sanitizePiece(raw: unknown): StonePiece | null {
+  if (!raw || typeof raw !== 'object') return null
+  const p = raw as Record<string, unknown>
+  const radii = sanitizeRadii(p.radii)
+  const original = sanitizeRadii(p.original)
+  if (!radii || !original) return null
+  const thickness = Number(p.thickness)
+  if (!Number.isFinite(thickness)) return null
+
+  const scars: Scar[] = []
+  if (Array.isArray(p.scars)) {
+    for (const item of p.scars.slice(0, 800)) {
+      if (!item || typeof item !== 'object') continue
+      const s = item as Record<string, unknown>
+      if (
+        typeof s.angle === 'number' && Number.isFinite(s.angle) &&
+        typeof s.travel === 'number' && Number.isFinite(s.travel) &&
+        typeof s.depth === 'number' && Number.isFinite(s.depth) &&
+        typeof s.width === 'number' && Number.isFinite(s.width) &&
+        typeof s.quality === 'number' && Number.isFinite(s.quality) &&
+        isToolId(s.tool)
+      ) {
+        const scar: Scar = {
+          angle: s.angle,
+          travel: s.travel,
+          depth: clamp(s.depth, 0, 2),
+          width: clamp(s.width, 0.005, 2),
+          quality: clamp(s.quality, 0, 1),
+          tool: s.tool,
+        }
+        if (typeof s.length === 'number' && Number.isFinite(s.length)) scar.length = clamp(s.length, 0, 2)
+        if (typeof s.reachScale === 'number' && Number.isFinite(s.reachScale)) scar.reachScale = clamp(s.reachScale, 0.1, 3)
+        scars.push(scar)
+      }
+    }
+  }
+
+  const flaws: Flaw[] = []
+  if (Array.isArray(p.flaws)) {
+    for (const item of p.flaws.slice(0, 400)) {
+      if (!item || typeof item !== 'object') continue
+      const f = item as Record<string, unknown>
+      if (
+        typeof f.angle === 'number' && Number.isFinite(f.angle) &&
+        (f.kind === 'step' || f.kind === 'hinge' || f.kind === 'nick' || f.kind === 'zone')
+      ) {
+        flaws.push({ angle: f.angle, kind: f.kind })
+      }
+    }
+  }
+
+  const toolsUsed = Array.isArray(p.toolsUsed)
+    ? Array.from(new Set(p.toolsUsed.filter(isToolId)))
+    : []
+
+  const strikes = typeof p.strikes === 'number' && Number.isFinite(p.strikes) ? clamp(Math.floor(p.strikes), 0, 10000) : 0
+  const cleanFlakes = typeof p.cleanFlakes === 'number' && Number.isFinite(p.cleanFlakes) ? clamp(Math.floor(p.cleanFlakes), 0, strikes) : 0
+
+  const piece: StonePiece = {
+    radii,
+    original,
+    thickness: clamp(thickness, 0.1, 2.5),
+    scars,
+    flaws,
+    strikes,
+    cleanFlakes,
+    broken: p.broken === true,
+    breakAngle: typeof p.breakAngle === 'number' && Number.isFinite(p.breakAngle) ? p.breakAngle : 0,
+    toolsUsed,
+  }
+
+  if (Array.isArray(p.notches) && p.notches.length === SAMPLE_COUNT) {
+    piece.notches = p.notches.map((flag) => flag === true)
+  }
+
+  if (p.flute && typeof p.flute === 'object') {
+    const fl = p.flute as Record<string, unknown>
+    if (
+      typeof fl.ratio === 'number' && Number.isFinite(fl.ratio) &&
+      typeof fl.quality === 'number' && Number.isFinite(fl.quality) &&
+      typeof fl.travel === 'number' && Number.isFinite(fl.travel) &&
+      typeof fl.angle === 'number' && Number.isFinite(fl.angle) &&
+      isToolId(fl.tool)
+    ) {
+      const flute: FluteScar = {
+        ratio: clamp(fl.ratio, 0, 1.2),
+        quality: clamp(fl.quality, 0, 1),
+        travel: fl.travel,
+        angle: fl.angle,
+        tool: fl.tool,
+      }
+      if (fl.stepped === true) flute.stepped = true
+      piece.flute = flute
+    }
+  }
+
+  if (Array.isArray(p.hintsShown)) {
+    piece.hintsShown = Array.from(
+      new Set(
+        p.hintsShown.filter(
+          (id): id is string => id === 'bopper' || id === 'flaker' || id === 'notcher' || id === 'flute',
+        ),
+      ),
+    )
+  }
+
+  return piece
+}
+
+function clearProgress(): void {
+  clearSigned(SAVE_KEY)
 }
 
 function saveProgress(): void {
@@ -474,45 +599,40 @@ function saveProgress(): void {
     return
   }
   const phase = state.screen === 'play' && state.phase !== 'place' ? 'place' : state.phase
-  try {
-    localStorage.setItem(
-      SAVE_KEY,
-      JSON.stringify({
-        screen: state.piece?.broken ? 'result' : state.screen,
-        stoneId: state.stoneId,
-        pointId: state.pointId,
-        blank: state.blank,
-        heated: state.heated,
-        difficulty: state.difficulty,
-        difficultyPicked: state.difficultyPicked,
-        toolId: state.toolId,
-        shells: state.shells,
-        sold: state.sold,
-        breakSaved: state.breakSaved,
-        paid: state.paid,
-        piece: state.piece,
-        startMass: state.startMass,
-        seed: state.seed,
-        phase,
-        grade: state.grade,
-        tutorial: state.tutorial,
-        resumePlay: state.resumePlay,
-        pointInfo: state.pointInfo,
-        toolInfo: state.toolInfo,
-        blankPicked: state.blankPicked,
-        heatPicked: state.heatPicked,
-      }),
-    )
-  } catch {
-    // Progress stays in memory if storage is blocked.
-  }
+  writeSigned(
+    SAVE_KEY,
+    JSON.stringify({
+      screen: state.piece?.broken ? 'result' : state.screen,
+      stoneId: state.stoneId,
+      pointId: state.pointId,
+      blank: state.blank,
+      heated: state.heated,
+      difficulty: state.difficulty,
+      difficultyPicked: state.difficultyPicked,
+      toolId: state.toolId,
+      sold: state.sold,
+      breakSaved: state.breakSaved,
+      paid: state.paid,
+      piece: state.piece,
+      startMass: state.startMass,
+      seed: state.seed,
+      phase,
+      tutorial: state.tutorial,
+      resumePlay: state.resumePlay,
+      pointInfo: state.pointInfo,
+      toolInfo: state.toolInfo,
+      blankPicked: state.blankPicked,
+      heatPicked: state.heatPicked,
+    }),
+  )
 }
 
 function restoreProgress(): void {
   try {
-    const raw = localStorage.getItem(SAVE_KEY)
+    const raw = readSigned(SAVE_KEY)
     if (!raw) return
     const saved = JSON.parse(raw) as Record<string, unknown>
+    if (!saved || typeof saved !== 'object') return
     const screen = saved.screen
     if (screen !== 'point' && screen !== 'blank' && screen !== 'tool' && screen !== 'diff' && screen !== 'play' && screen !== 'result') return
     const stoneId = saved.stoneId
@@ -521,29 +641,30 @@ function restoreProgress(): void {
     const knownPoint = pointId === 'freestyle' || POINTS.some((item) => item.id === pointId)
     if (screen !== 'point' && screen !== 'blank' && !knownPoint) return
     const toolId = saved.toolId
-    const knownTool = toolId === 'hammerstone' || toolId === 'billet' || toolId === 'bopper' || toolId === 'flaker' || toolId === 'notcher'
+    const knownTool = isToolId(toolId)
     if (screen === 'diff' && !knownTool) return
-    const piece = saved.piece as StonePiece | null
-    if ((screen === 'play' || screen === 'result') && (!piece || !knownTool || piece.radii?.length !== SAMPLE_COUNT)) return
+    const piece = sanitizePiece(saved.piece)
+    if ((screen === 'play' || screen === 'result') && (!piece || !knownTool)) return
 
     state.screen = screen
     state.stoneId = stoneId
     state.pointId = knownPoint ? (pointId as PointId | 'freestyle') : null
     state.blank = saved.blank === 'spall' ? 'spall' : 'cobble'
-    state.heated = saved.heated === true
+    state.heated = saved.heated === true && stoneId !== 'obsidian'
     state.difficulty = saved.difficulty === 'moderate' || saved.difficulty === 'expert' ? saved.difficulty : 'easy'
     state.difficultyPicked = screen === 'play' || screen === 'result' || saved.difficultyPicked === true
     state.toolId = knownTool ? toolId : null
-    state.shells = typeof saved.shells === 'number' ? Math.max(0, Math.floor(saved.shells)) : loadShells()
+    state.shells = loadShells()
     state.sold = saved.sold === true
     state.breakSaved = saved.breakSaved === true
-    state.paid = typeof saved.paid === 'number' ? saved.paid : 0
-    state.piece = piece && piece.radii?.length === SAMPLE_COUNT ? piece : null
-    state.startMass = typeof saved.startMass === 'number' ? saved.startMass : 1
-    state.seed = typeof saved.seed === 'number' ? saved.seed : 1
+    const maxPaid = tripCost()
+    state.paid = typeof saved.paid === 'number' && Number.isFinite(saved.paid) ? clamp(Math.floor(saved.paid), 0, maxPaid) : 0
+    state.piece = piece
+    state.startMass = typeof saved.startMass === 'number' && Number.isFinite(saved.startMass) ? clamp(saved.startMass, 0.01, 5) : 1
+    state.seed = typeof saved.seed === 'number' && Number.isFinite(saved.seed) ? Math.floor(saved.seed) : 1
     state.phase = 'place'
     state.spot = null
-    state.grade = (saved.grade as typeof state.grade) ?? null
+    state.grade = null
     state.tutorial = saved.tutorial === true && screen === 'play'
     state.resumePlay = saved.resumePlay === true && screen === 'tool'
     state.pointInfo = saved.pointInfo === true && screen === 'point' && knownPoint
@@ -553,15 +674,7 @@ function restoreProgress(): void {
     if (state.pointId === 'freestyle') setFreestyle(true)
     else if (state.pointId) setActivePoint(state.pointId)
     if (state.piece?.broken) state.screen = 'result'
-    if (
-      state.screen === 'result' &&
-      state.piece &&
-      !state.piece.broken &&
-      state.pointId === 'freestyle' &&
-      state.grade &&
-      !state.sold &&
-      typeof state.grade.payBase !== 'number'
-    ) {
+    if (state.screen === 'result' && state.piece && !state.piece.broken) {
       state.grade = gradePiece(state.piece, state.startMass, state.difficulty, hammerRequired())
     }
   } catch {
@@ -2715,8 +2828,18 @@ window.flintBannerHeight = (height: number) => {
 }
 
 window.flintAdEvent = (event: string, kind: string) => {
+  if (!nativeAdPending) return
   nativeAdPending = false
-  if (event === 'earned' && kind === 'double' && state.piece && state.grade && !state.sold && !state.breakSaved && state.pointId) {
+  if (
+    event === 'earned' &&
+    kind === 'double' &&
+    state.ad === 'double' &&
+    state.piece &&
+    state.grade &&
+    !state.sold &&
+    !state.breakSaved &&
+    state.pointId
+  ) {
     state.shells += pointWorth() * 2
     state.sold = true
     state.ad = null
@@ -2725,7 +2848,7 @@ window.flintAdEvent = (event: string, kind: string) => {
     render()
     return
   }
-  if (event === 'earned' && kind === 'save' && state.piece?.broken) {
+  if (event === 'earned' && kind === 'save' && state.ad === 'save' && state.piece?.broken) {
     state.piece.broken = false
     state.breakSaved = true
     state.ad = null

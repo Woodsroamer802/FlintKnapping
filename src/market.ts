@@ -2,6 +2,62 @@ import type { StoneDef, StoneId } from './data.ts'
 import type { PointId } from './points.ts'
 
 export const SHELL_KEY = 'flintknapping-shells'
+const MAX_SHELLS = 9_999_999
+const SEAL_PEPPER = 'fk#91!chert@2026:'
+
+function signValue(key: string, payload: string): string {
+  const input = `${SEAL_PEPPER}${key}|${payload}`
+  let h1 = 0x811c9dc5
+  let h2 = 0x9e3779b9
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i)
+    h1 ^= ch
+    h1 = Math.imul(h1, 0x01000193)
+    h2 = Math.imul(h2 ^ ch, 0x85ebca6b)
+    h2 ^= h2 >>> 13
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`
+}
+
+export function readSigned(key: string): string | null {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return null
+    const sigKey = `${key}:sig`
+    const expected = signValue(key, raw)
+    const sig = localStorage.getItem(sigKey)
+    if (sig === null) {
+      localStorage.setItem(sigKey, expected)
+      return raw
+    }
+    if (sig !== expected) {
+      localStorage.removeItem(key)
+      localStorage.removeItem(sigKey)
+      return null
+    }
+    return raw
+  } catch {
+    return null
+  }
+}
+
+export function writeSigned(key: string, payload: string): void {
+  try {
+    localStorage.setItem(key, payload)
+    localStorage.setItem(`${key}:sig`, signValue(key, payload))
+  } catch {
+    // State stays in memory if storage is blocked.
+  }
+}
+
+export function clearSigned(key: string): void {
+  try {
+    localStorage.removeItem(key)
+    localStorage.removeItem(`${key}:sig`)
+  } catch {
+    // A blocked store just means the next launch starts over.
+  }
+}
 
 export type StonePrice = {
   stone: number
@@ -45,21 +101,15 @@ export const STONE_SALE_MARKUP: Record<StoneId, number> = {
 export const FREESTYLE_PAY_CAP = POINT_VALUES.solutrean * 2
 
 export function loadShells(): number {
-  try {
-    const raw = localStorage.getItem(SHELL_KEY)
-    const value = raw === null ? 0 : Number(raw)
-    return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0
-  } catch {
-    return 0
-  }
+  const raw = readSigned(SHELL_KEY)
+  if (raw === null) return 0
+  const value = Number(raw)
+  return Number.isFinite(value) ? Math.min(MAX_SHELLS, Math.max(0, Math.floor(value))) : 0
 }
 
 export function saveShells(shells: number): void {
-  try {
-    localStorage.setItem(SHELL_KEY, String(Math.max(0, Math.floor(shells))))
-  } catch {
-    // The purse stays in memory if storage is blocked.
-  }
+  const safe = Number.isFinite(shells) ? Math.min(MAX_SHELLS, Math.max(0, Math.floor(shells))) : 0
+  writeSigned(SHELL_KEY, String(safe))
 }
 
 export function clamshellIcon(): string {

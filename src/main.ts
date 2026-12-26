@@ -225,6 +225,7 @@ function pointWorth(): number {
 type NativeAds = { postMessage: (message: unknown) => void }
 
 let nativeAdPending = false
+let privacyOptionsAvailable = false
 
 function nativeAds(): NativeAds | null {
   const host = window as Window & { webkit?: { messageHandlers?: { flintAds?: NativeAds } } }
@@ -262,6 +263,7 @@ function pageChrome(): string {
           <input id="noise-volume" type="range" min="0" max="100" value="${Math.round(noiseVolume() * 100)}" />
         </label>
         <button class="secondary bark" data-action="toggle-noise" type="button">${noiseMuted() ? 'Turn noise on' : 'Turn noise off'}</button>
+        ${privacyOptionsAvailable ? `<button class="secondary bark" data-action="privacy-options" type="button">Privacy options</button>` : ''}
         <div class="settings-links">
           <a class="settings-link" href="https://woodsroamer802.github.io/FlintKnapping/public/support/" ${extAttrs}>Support &amp; Tutorial</a>
           <a class="settings-link" href="https://woodsroamer802.github.io/FlintKnapping/public/support/#privacy" ${extAttrs}>Privacy Policy</a>
@@ -1657,6 +1659,10 @@ function onAction(action: string): void {
     render()
     return
   }
+  if (action === 'privacy-options') {
+    nativeAds()?.postMessage({ privacyOptions: true })
+    return
+  }
   if (action === 'offer-double' && state.piece && state.grade && !state.piece.broken && !state.sold && !state.breakSaved) {
     state.ad = 'double'
     state.adNote = ''
@@ -2832,6 +2838,11 @@ window.flintBannerHeight = (height: number) => {
   document.documentElement.style.setProperty('--ad-banner', `${slot}px`)
 }
 
+window.flintPrivacyOptions = (available: boolean) => {
+  privacyOptionsAvailable = available === true
+  if (state.settingsOpen) render()
+}
+
 window.flintAdEvent = (event: string, kind: string) => {
   if (!nativeAdPending) return
   nativeAdPending = false
@@ -2878,6 +2889,7 @@ window.flintAdEvent = (event: string, kind: string) => {
 declare global {
   interface Window {
     flintBannerHeight?: (height: number) => void
+    flintPrivacyOptions?: (available: boolean) => void
     flintAdEvent?: (event: string, kind: string) => void
   }
 }

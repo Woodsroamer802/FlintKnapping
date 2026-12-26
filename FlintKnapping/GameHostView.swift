@@ -1,5 +1,7 @@
+import AppTrackingTransparency
 import GoogleMobileAds
 import UIKit
+import UserMessagingPlatform
 import WebKit
 
 /// Google demo ad units. These always return test ads and are not live inventory.
@@ -28,9 +30,13 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
     private var rewarded: RewardedAd?
     private var bannerWanted = false
     private var sdkReady = false
+    private var mobileAdsStarted = false
+    private var consentStarted = false
+    private var consentFinished = false
     private var pendingShow: AdKind?
     private var rewardKind: AdKind?
     private var rewardEarned = false
+    private var activeObserver: NSObjectProtocol?
 
     init(schemeHandler: GameSchemeHandler) {
         let configuration = WKWebViewConfiguration()
@@ -78,20 +84,6 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
         if let url = URL(string: "flint://game/index.html") {
             webView.load(URLRequest(url: url))
         }
-
-        MobileAds.shared.start { [weak self] _ in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.sdkReady = true
-                self.banner.rootViewController = self.presenter()
-                self.banner.load(Request())
-                self.preloadFullScreenAds()
-                if let pending = self.pendingShow {
-                    self.pendingShow = nil
-                    self.showAd(pending)
-                }
-            }
-        }
     }
 
     @available(*, unavailable)
@@ -100,6 +92,9 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
     }
 
     deinit {
+        if let activeObserver {
+            NotificationCenter.default.removeObserver(activeObserver)
+        }
         webView.navigationDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "flintAds")
     }
@@ -114,11 +109,13 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
         if window != nil {
             banner.rootViewController = presenter()
             reportBannerHeight()
+            scheduleConsentFlow()
         }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         reportBannerHeight()
+        reportPrivacyOptions()
     }
 
     func webView(
@@ -152,13 +149,113 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
         if let visible = body["banner"] as? Bool {
             setBannerVisible(visible)
         }
+        if body["privacyOptions"] as? Bool == true {
+            ConsentForm.presentPrivacyOptionsForm(from: presenter()) { [weak self] _ in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.reportPrivacyOptions()
+                    if ConsentInformation.shared.canRequestAds {
+                        self.startMobileAdsIfNeeded()
+                    }
+                }
+            }
+        }
         if let showRaw = body["show"] as? String, let show = AdKind(rawValue: showRaw) {
             if sdkReady {
                 showAd(show)
+            } else if consentFinished {
+                sendAdEvent(.failed, show)
             } else {
                 pendingShow = show
             }
         }
+    }
+
+    private func scheduleConsentFlow() {
+        guard !consentStarted else { return }
+        if UIApplication.shared.applicationState == .active {
+            consentStarted = true
+            DispatchQueue.main.async { [weak self] in
+                self?.runConsentAndTrackingFlow()
+            }
+            return
+        }
+        guard activeObserver == nil else { return }
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            if let token = self.activeObserver {
+                NotificationCenter.default.removeObserver(token)
+                self.activeObserver = nil
+            }
+            guard !self.consentStarted else { return }
+            self.consentStarted = true
+            self.runConsentAndTrackingFlow()
+        }
+    }
+
+    private func runConsentAndTrackingFlow() {
+        let parameters = RequestParameters()
+        ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                ConsentForm.loadAndPresentIfRequired(from: self.presenter()) { [weak self] _ in
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.reportPrivacyOptions()
+                        self.requestTrackingThenStartAds()
+                    }
+                }
+            }
+        }
+    }
+
+    private func requestTrackingThenStartAds() {
+        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            ATTrackingManager.requestTrackingAuthorization { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.finishConsentAndStartAds()
+                }
+            }
+            return
+        }
+        finishConsentAndStartAds()
+    }
+
+    private func finishConsentAndStartAds() {
+        consentFinished = true
+        if ConsentInformation.shared.canRequestAds {
+            startMobileAdsIfNeeded()
+        } else if let pending = pendingShow {
+            pendingShow = nil
+            sendAdEvent(.failed, pending)
+        }
+    }
+
+    private func startMobileAdsIfNeeded() {
+        guard !mobileAdsStarted else { return }
+        mobileAdsStarted = true
+        MobileAds.shared.start { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.sdkReady = true
+                self.banner.rootViewController = self.presenter()
+                self.banner.load(Request())
+                self.preloadFullScreenAds()
+                if let pending = self.pendingShow {
+                    self.pendingShow = nil
+                    self.showAd(pending)
+                }
+            }
+        }
+    }
+
+    private func reportPrivacyOptions() {
+        let required = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+        webView.evaluateJavaScript("window.flintPrivacyOptions && window.flintPrivacyOptions(\(required ? "true" : "false"))")
     }
 
     func bannerViewDidReceiveAd(_ bannerView: BannerView) {

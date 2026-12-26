@@ -53,6 +53,7 @@ export type StonePiece = {
   toolsUsed: ToolId[]
   notches?: boolean[]
   flute?: FluteScar
+  hintsShown?: string[]
 }
 
 export type StrikeSpot = {

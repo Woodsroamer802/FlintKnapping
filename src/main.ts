@@ -122,6 +122,8 @@ const state = {
   toolInfo: false,
   blankPicked: false,
   heatPicked: false,
+  activeHint: null as ToolHint | null,
+  pouchHintTools: [] as ToolId[],
 }
 
 const motion = {
@@ -337,6 +339,7 @@ function dotSpeed(): number {
 }
 
 type ToolHint = {
+  id: 'bopper' | 'flaker' | 'notcher' | 'flute'
   tools: ToolId[]
   label: string
 }
@@ -362,44 +365,45 @@ function finishReady(): boolean {
   return progress() >= (state.pointId === 'freestyle' ? 0.4 : 0.62)
 }
 
-function easyToolSuggestion(): ToolHint | null {
+function nextToolHint(): ToolHint | null {
   if (state.difficulty !== 'easy' || !state.piece || !state.toolId || state.piece.broken) return null
+  const shown = new Set(state.piece.hintsShown ?? [])
+  const used = new Set(state.piece.toolsUsed ?? [])
+  const hasBopper = used.has('billet') || used.has('bopper')
+  const prog = progress()
+
   if (fluteReady()) {
-    if (!isFluteTool(state.toolId)) {
-      return { tools: ['hammerstone', 'billet', 'bopper'], label: 'Switch to hammerstone or bopper to flute' }
+    if (!isFluteTool(state.toolId) && !shown.has('flute')) {
+      return { id: 'flute', tools: ['hammerstone', 'billet', 'bopper'], label: 'Good time to switch to hammerstone or bopper to flute' }
     }
     return null
   }
-  const prog = progress()
-  const used = new Set(state.piece.toolsUsed ?? [])
-  const hasBopper = used.has('billet') || used.has('bopper')
-  const needHammer = hammerRequired()
-
-  if (needHammer && !used.has('hammerstone') && prog < 0.35 && state.toolId !== 'hammerstone') {
-    return { tools: ['hammerstone'], label: 'Start with the hammerstone' }
+  if (prog >= 0.42 && !hasBopper && state.toolId === 'hammerstone' && !shown.has('bopper')) {
+    return { id: 'bopper', tools: ['billet', 'bopper'], label: 'Good time to switch to a bopper' }
   }
-  if (!needHammer && state.toolId === 'hammerstone' && prog < 0.7) {
-    return { tools: ['billet', 'bopper'], label: 'Switch to a bopper' }
-  }
-  if (state.toolId === 'hammerstone' && prog >= 0.35) {
-    return { tools: ['billet', 'bopper'], label: 'Switch to a bopper' }
-  }
-  if ((state.toolId === 'flaker' || state.toolId === 'notcher') && prog < 0.55 && !hasBopper) {
-    return { tools: ['billet', 'bopper'], label: 'Switch to a bopper to thin' }
-  }
-  if (prog >= 0.7 && isFluteTool(state.toolId)) {
-    return { tools: ['flaker'], label: 'Switch to the antler tine' }
+  if (prog >= 0.72 && !used.has('flaker') && isFluteTool(state.toolId) && !shown.has('flaker')) {
+    return { id: 'flaker', tools: ['flaker'], label: 'Good time for the antler tine' }
   }
   if (
     state.pointId === 'cahokia' &&
     prog >= 0.82 &&
     used.has('flaker') &&
     !used.has('notcher') &&
-    state.toolId !== 'notcher'
+    state.toolId !== 'notcher' &&
+    !shown.has('notcher')
   ) {
-    return { tools: ['notcher'], label: 'Try the notching tool' }
+    return { id: 'notcher', tools: ['notcher'], label: 'Good time for the notching tool' }
   }
   return null
+}
+
+function maybeShowToolHint(): void {
+  if (!state.piece) return
+  const hint = nextToolHint()
+  if (!hint) return
+  if (!state.piece.hintsShown) state.piece.hintsShown = []
+  if (!state.piece.hintsShown.includes(hint.id)) state.piece.hintsShown.push(hint.id)
+  state.activeHint = hint
 }
 
 function arrowSpeed(): number {
@@ -1174,10 +1178,10 @@ function difficultyView(): string {
 }
 
 function toolView(): string {
-  const hint = state.resumePlay ? easyToolSuggestion() : null
+  const rec = state.resumePlay ? state.pouchHintTools : []
   const examples = TOOLS.map(
     (item) => `
-      <button class="tool-example ${state.toolId === item.id ? 'selected' : ''} ${hint?.tools.includes(item.id) ? 'recommended' : ''}" data-tool="${item.id}" type="button" aria-label="${item.name}">
+      <button class="tool-example ${state.toolId === item.id ? 'selected' : ''} ${rec.includes(item.id) ? 'recommended' : ''}" data-tool="${item.id}" type="button" aria-label="${item.name}">
         ${toolPicture(item.id)}
       </button>
     `,
@@ -1213,7 +1217,7 @@ function toolView(): string {
 }
 
 function playView(): string {
-  const hint = !state.tutorial && state.phase === 'place' ? easyToolSuggestion() : null
+  const hint = !state.tutorial && state.phase === 'place' ? state.activeHint : null
   return `
     <main class="play-shell">
       <canvas id="bench" aria-label="Knapping bench"></canvas>
@@ -1401,6 +1405,8 @@ function onAction(action: string): void {
     state.toolId = null
     state.stoneInfo = false
     state.prepInfo = null
+    state.activeHint = null
+    state.pouchHintTools = []
     render()
     return
   }
@@ -1489,6 +1495,7 @@ function onAction(action: string): void {
   }
   if (action === 'use-tool' && state.toolId) {
     state.toolInfo = false
+    state.pouchHintTools = []
     if (state.resumePlay && state.piece) {
       state.screen = 'play'
       state.phase = 'place'
@@ -1503,6 +1510,7 @@ function onAction(action: string): void {
     return
   }
   if (action === 'resume' && state.piece) {
+    state.pouchHintTools = []
     state.screen = 'play'
     state.phase = 'place'
     state.resumePlay = false
@@ -1596,6 +1604,8 @@ function onAction(action: string): void {
     return
   }
   if (action === 'change-tool') {
+    state.pouchHintTools = state.activeHint ? [...state.activeHint.tools] : []
+    state.activeHint = null
     state.resumePlay = true
     state.screen = 'tool'
     render()
@@ -1613,6 +1623,8 @@ function onAction(action: string): void {
     state.toolId = null
     state.resumePlay = false
     state.difficultyPicked = false
+    state.activeHint = null
+    state.pouchHintTools = []
     render()
   }
 }
@@ -1643,6 +1655,8 @@ function beginPiece(): void {
   state.grade = null
   state.tutorial = !tutorialSeen()
   state.resumePlay = false
+  state.activeHint = null
+  state.pouchHintTools = []
   particles = []
   render()
 }
@@ -1739,6 +1753,7 @@ function onCanvasPointer(event: PointerEvent): void {
   } else {
     state.spot = { index: edge.index, angle: tappedAngle }
   }
+  state.activeHint = null
   state.travel = state.spot.angle + Math.PI
   motion.arrow = state.spot.angle
   motion.arrowDir = 1
@@ -1851,6 +1866,7 @@ function settleStrike(): void {
     }
     state.phase = 'place'
     state.spot = null
+    maybeShowToolHint()
     updatePlayChrome()
     saveProgress()
   }, result.fluted ? 1050 : 900)
@@ -2628,7 +2644,7 @@ function updatePlayChrome(): void {
   zone?.classList.toggle('length-zone', state.phase === 'length')
   const finish = app.querySelector<HTMLButtonElement>('[data-action="finish"]')
   if (finish) finish.disabled = !finishReady()
-  const hint = !state.tutorial && state.phase === 'place' ? easyToolSuggestion() : null
+  const hint = !state.tutorial && state.phase === 'place' ? state.activeHint : null
   const pouch = app.querySelector<HTMLButtonElement>('.pouch-btn')
   pouch?.classList.toggle('suggest', hint !== null)
   const hintEl = app.querySelector<HTMLButtonElement>('#tool-hint')

@@ -13,6 +13,7 @@
 		A10000000000000000000028 /* GameHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* GameHostView.swift */; };
 		A10000000000000000000024 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* Assets.xcassets */; };
 		A10000000000000000000025 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Web */; };
+		A10000000000000000000041 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000040 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000027 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* WebKit.framework */; };
 		A10000000000000000000035 /* GoogleMobileAds.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000033 /* GoogleMobileAds.xcframework */; };
 		A10000000000000000000036 /* UserMessagingPlatform.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000034 /* UserMessagingPlatform.xcframework */; };
@@ -43,6 +44,7 @@
 		A10000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000015 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 		A10000000000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000040 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A10000000000000000000017 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		A10000000000000000000019 /* GameHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameHostView.swift; sourceTree = "<group>"; };
 		A10000000000000000000033 /* GoogleMobileAds.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = GoogleMobileAds.xcframework; sourceTree = "<group>"; };
@@ -82,6 +84,7 @@
 				A10000000000000000000014 /* Assets.xcassets */,
 				A10000000000000000000015 /* Web */,
 				A10000000000000000000016 /* Info.plist */,
+				A10000000000000000000040 /* PrivacyInfo.xcprivacy */,
 			);
 			path = FlintKnapping;
 			sourceTree = "<group>";
@@ -164,6 +167,7 @@
 			files = (
 				A10000000000000000000024 /* Assets.xcassets in Resources */,
 				A10000000000000000000025 /* Web in Resources */,
+				A10000000000000000000041 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

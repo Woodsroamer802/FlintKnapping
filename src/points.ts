@@ -7,6 +7,7 @@ export type PointId =
   | 'clovis'
   | 'folsom'
   | 'dalton'
+  | 'steubenville'
   | 'cahokia'
   | 'fishtail'
 
@@ -182,6 +183,30 @@ export const POINTS: PointDef[] = [
       [-0.32, 0.22],
       [-0.28, -0.16],
       [-0.16, -0.62],
+    ],
+  },
+  {
+    id: 'steubenville',
+    name: 'Steubenville Stemmed Point',
+    place: 'Upper Ohio Valley',
+    blurb: 'A broad triangular blade with weak tapered shoulders, a wide straight stem, and a concave base.',
+    outline: [
+      [0, -0.98],
+      [0.19, -0.62],
+      [0.34, -0.22],
+      [0.42, 0.14],
+      [0.29, 0.24],
+      [0.28, 0.48],
+      [0.26, 0.68],
+      [0.13, 0.61],
+      [0, 0.57],
+      [-0.13, 0.61],
+      [-0.26, 0.68],
+      [-0.28, 0.48],
+      [-0.29, 0.24],
+      [-0.42, 0.14],
+      [-0.34, -0.22],
+      [-0.19, -0.62],
     ],
   },
   {

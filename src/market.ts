@@ -25,6 +25,7 @@ export const POINT_VALUES: Record<PointId | 'freestyle', number> = {
   stillbay: 26,
   aterian: 31,
   clovis: 36,
+  steubenville: 39,
   dalton: 43,
   folsom: 49,
   fishtail: 58,

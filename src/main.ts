@@ -114,6 +114,7 @@ const state = {
   saveWarn: false,
   pointInfo: false,
   stoneInfo: false,
+  prepInfo: null as null | 'heat' | 'spall',
   toolInfo: false,
   blankPicked: false,
   heatPicked: false,
@@ -905,8 +906,7 @@ function prepSpall(): string {
   </svg>`
 }
 
-function campfireChoice(): string {
-  const lit = state.heated
+function campfireChoice(lit = state.heated): string {
   const flame = lit
     ? `<path d="M80 108 C58 78 66 52 80 22 C96 52 112 72 100 104 C116 86 128 98 114 122 C98 140 60 138 50 118 C42 100 60 92 80 108 Z" fill="#ef8a2c"/>
        <path d="M80 104 C68 82 74 60 80 38 C88 60 100 76 92 100 C102 86 110 94 102 110 C92 122 68 120 66 106 Z" fill="#ffd56a"/>
@@ -927,6 +927,68 @@ function campfireChoice(): string {
   </svg>`
 }
 
+function prepPopup(): string {
+  if (!state.prepInfo || !state.stoneId) return ''
+  const item = stoneById(state.stoneId)
+  const price = STONE_PRICES[state.stoneId]
+  const heatExtra = state.heated && price.heat ? price.heat : 0
+
+  if (state.prepInfo === 'heat') {
+    if (price.heat === null) {
+      return `
+        <div class="point-pop stone-pop prep-pop" role="dialog" aria-modal="true" aria-labelledby="prep-pop-title">
+          ${campfireChoice()}
+          <p class="choice-kicker">${item.name} · Not available</p>
+          <h2 id="prep-pop-title">Heat Treat</h2>
+          <p>Obsidian is volcanic glass and cannot be heat treated.</p>
+          <div class="point-pop-actions">
+            <button class="arrow-btn" data-action="close-prep" type="button" aria-label="Close">${leftArrowhead()}</button>
+            <button class="arrow-btn" data-action="use-heat" type="button" aria-label="Heat treat unavailable" disabled>${rightArrowhead()}</button>
+          </div>
+        </div>
+      `
+    }
+    const totalWithHeat = price.stone + price.heat
+    const affordable = state.heated || state.shells >= totalWithHeat
+    const kicker = state.heated ? `Active · ${priceLabel(price.heat)}` : `Extra cost · ${priceLabel(price.heat)}`
+    const totalNote = !state.heated && price.stone > 0 ? ` Total with ${item.name}: ${priceLabel(totalWithHeat)}.` : ''
+    const copy = state.heated
+      ? `Heat treat is on for this ${item.name}. Tap right to turn it off, or left to keep it.`
+      : `Bake the ${item.name} in the fire for a glossier, easier-flaking stone.${totalNote}${affordable ? '' : ' Not enough shells.'}`
+    return `
+      <div class="point-pop stone-pop prep-pop" role="dialog" aria-modal="true" aria-labelledby="prep-pop-title">
+        ${campfireChoice(true)}
+        <p class="choice-kicker">${kicker}</p>
+        <h2 id="prep-pop-title">Heat Treat</h2>
+        <p>${copy}</p>
+        <div class="point-pop-actions">
+          <button class="arrow-btn" data-action="close-prep" type="button" aria-label="Close">${leftArrowhead()}</button>
+          <button class="arrow-btn" data-action="use-heat" type="button" aria-label="${state.heated ? 'Turn off heat treat' : 'Use heat treat'}" ${affordable ? '' : 'disabled'}>${rightArrowhead()}</button>
+        </div>
+      </div>
+    `
+  }
+
+  const totalWithSpall = price.stone + price.spall + heatExtra
+  const affordable = state.shells >= totalWithSpall
+  const totalNote =
+    totalWithSpall !== price.spall
+      ? ` Total with ${item.name}${state.heated ? ' & heat treat' : ''}: ${priceLabel(totalWithSpall)}.`
+      : ''
+  return `
+    <div class="point-pop stone-pop prep-pop" role="dialog" aria-modal="true" aria-labelledby="prep-pop-title">
+      ${prepSpall()}
+      <p class="choice-kicker">Extra cost · ${priceLabel(price.spall)}</p>
+      <h2 id="prep-pop-title">Spall</h2>
+      <p>Start from a thinner flake so you skip heavy cobble work.${totalNote}${affordable ? '' : ' Not enough shells.'}</p>
+      <div class="point-pop-actions">
+        <button class="arrow-btn" data-action="close-prep" type="button" aria-label="Close">${leftArrowhead()}</button>
+        <button class="arrow-btn" data-action="use-spall" type="button" aria-label="Use spall" ${affordable ? '' : 'disabled'}>${rightArrowhead()}</button>
+      </div>
+    </div>
+  `
+}
+
 function blankView(): string {
   const price = state.stoneId ? STONE_PRICES[state.stoneId] : null
   const spallCost = price?.spall ?? 0
@@ -935,8 +997,7 @@ function blankView(): string {
   const heatExtra = state.heated && price?.heat ? price.heat : 0
   const canCobble = state.shells >= stoneCost + heatExtra
   const canSpall = state.shells >= stoneCost + spallCost + heatExtra
-  const reserved = stoneCost + (state.blank === 'spall' ? spallCost : 0)
-  const canHeat = price?.heat !== null && (state.heated || state.shells >= reserved + heatCost)
+  const canHeat = price?.heat !== null && (state.heated || state.shells >= stoneCost + heatCost)
   return `
     <main class="shell prep-shell">
       ${woodlandScene()}
@@ -948,13 +1009,14 @@ function blankView(): string {
         <button class="prep-pick ${state.blankPicked && state.blank === 'cobble' ? 'selected' : ''}" data-blank="cobble" type="button" aria-label="Cobble" ${canCobble ? '' : 'disabled'}>
           ${prepCobble()}
         </button>
-        <button class="prep-pick fire-pick ${state.heated ? 'selected' : ''}" data-heat="toggle" type="button" aria-label="Heat treat" ${canHeat ? '' : 'disabled'}>
+        <button class="prep-pick fire-pick ${state.heated ? 'selected' : ''} ${canHeat ? '' : 'unaffordable'}" data-heat="info" type="button" aria-label="Heat treat">
           ${campfireChoice()}
         </button>
-        <button class="prep-pick ${state.blankPicked && state.blank === 'spall' ? 'selected' : ''}" data-blank="spall" type="button" aria-label="Spall" ${canSpall ? '' : 'disabled'}>
+        <button class="prep-pick ${state.blankPicked && state.blank === 'spall' ? 'selected' : ''} ${canSpall ? '' : 'unaffordable'}" data-blank="spall" type="button" aria-label="Spall">
           ${prepSpall()}
         </button>
       </div>
+      ${prepPopup()}
     </main>
   `
 }
@@ -1203,16 +1265,22 @@ function bind(): void {
   })
   app.querySelectorAll<HTMLButtonElement>('[data-blank]').forEach((button) => {
     button.addEventListener('click', () => {
-      state.blank = button.dataset.blank as BlankId
+      const picked = button.dataset.blank as BlankId
+      if (picked === 'spall') {
+        state.prepInfo = 'spall'
+        render()
+        return
+      }
+      state.prepInfo = null
+      state.blank = picked
       state.blankPicked = true
       advanceFromPrep()
     })
   })
   app.querySelectorAll<HTMLButtonElement>('[data-heat]').forEach((button) => {
     button.addEventListener('click', () => {
-      if (!state.stoneId || STONE_PRICES[state.stoneId].heat === null) return
-      state.heated = !state.heated
-      state.heatPicked = true
+      if (!state.stoneId) return
+      state.prepInfo = 'heat'
       render()
     })
   })
@@ -1263,6 +1331,7 @@ function onAction(action: string): void {
     state.pointId = null
     state.toolId = null
     state.stoneInfo = false
+    state.prepInfo = null
     render()
     return
   }
@@ -1273,6 +1342,7 @@ function onAction(action: string): void {
   }
   if (action === 'use-stone' && state.stoneId && state.shells >= STONE_PRICES[state.stoneId].stone) {
     state.stoneInfo = false
+    state.prepInfo = null
     state.blank = 'cobble'
     state.heated = false
     state.pointId = null
@@ -1285,8 +1355,35 @@ function onAction(action: string): void {
     render()
     return
   }
+  if (action === 'close-prep') {
+    state.prepInfo = null
+    render()
+    return
+  }
+  if (action === 'use-heat' && state.stoneId) {
+    const price = STONE_PRICES[state.stoneId]
+    if (price.heat !== null && (state.heated || state.shells >= price.stone + price.heat)) {
+      state.heated = !state.heated
+      state.heatPicked = true
+      state.prepInfo = null
+      render()
+    }
+    return
+  }
+  if (action === 'use-spall' && state.stoneId) {
+    const price = STONE_PRICES[state.stoneId]
+    const heatExtra = state.heated && price.heat ? price.heat : 0
+    if (state.shells >= price.stone + price.spall + heatExtra) {
+      state.prepInfo = null
+      state.blank = 'spall'
+      state.blankPicked = true
+      advanceFromPrep()
+    }
+    return
+  }
   if (action === 'point' && state.stoneId) {
     state.pointInfo = false
+    state.prepInfo = null
     state.screen = 'point'
     render()
     return
@@ -1306,6 +1403,7 @@ function onAction(action: string): void {
   }
   if (action === 'blank' && state.stoneId) {
     state.pointInfo = false
+    state.prepInfo = null
     state.screen = 'blank'
     render()
     return

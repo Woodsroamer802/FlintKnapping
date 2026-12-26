@@ -104,6 +104,23 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "flintAds")
     }
 
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        reportBannerHeight()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            banner.rootViewController = presenter()
+            reportBannerHeight()
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        reportBannerHeight()
+    }
+
     func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
@@ -161,8 +178,8 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
             rewardKind = nil
             rewardEarned = false
             rewarded = nil
-            if !earned, let kind {
-                sendAdEvent(.closed, kind)
+            if let kind {
+                sendAdEvent(earned ? .earned : .closed, kind)
             }
             loadRewarded()
             return
@@ -259,11 +276,7 @@ final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, 
 
     private func presentLoadedReward(_ ad: RewardedAd) {
         ad.present(from: presenter()) { [weak self] in
-            guard let self else { return }
-            self.rewardEarned = true
-            if let kind = self.rewardKind {
-                self.sendAdEvent(.earned, kind)
-            }
+            self?.rewardEarned = true
         }
     }
 

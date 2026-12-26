@@ -9,15 +9,27 @@ private enum TestAdUnit {
     static let rewarded = "ca-app-pub-3940256099942544/1712485313"
 }
 
-final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, FullScreenContentDelegate {
+private enum AdEvent: String {
+    case earned
+    case closed
+    case failed
+}
+
+private enum AdKind: String {
+    case interstitial
+    case double
+    case save
+}
+
+final class GameHostView: UIView, WKScriptMessageHandler, WKNavigationDelegate, BannerViewDelegate, FullScreenContentDelegate {
     let webView: WKWebView
     private let banner = BannerView(adSize: AdSizeBanner)
     private var interstitial: InterstitialAd?
     private var rewarded: RewardedAd?
     private var bannerWanted = false
     private var sdkReady = false
-    private var pendingShow: String?
-    private var rewardKind: String?
+    private var pendingShow: AdKind?
+    private var rewardKind: AdKind?
     private var rewardEarned = false
 
     init(schemeHandler: GameSchemeHandler) {
@@ -38,6 +50,12 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
         webView.scrollView.isScrollEnabled = true
         webView.scrollView.alwaysBounceVertical = false
         webView.allowsBackForwardNavigationGestures = false
+        webView.navigationDelegate = self
+        #if !DEBUG
+        if #available(iOS 16.4, *) {
+            webView.isInspectable = false
+        }
+        #endif
         webView.configuration.userContentController.add(self, name: "flintAds")
 
         banner.adUnitID = TestAdUnit.banner
@@ -82,15 +100,42 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
     }
 
     deinit {
+        webView.navigationDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "flintAds")
     }
 
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        guard let url = navigationAction.request.url else {
+            decisionHandler(.cancel)
+            return
+        }
+        if url.scheme == "flint", url.host == "game" {
+            decisionHandler(.allow)
+            return
+        }
+        if navigationAction.navigationType == .linkActivated,
+           let scheme = url.scheme?.lowercased(),
+           scheme == "https" || scheme == "mailto" {
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        }
+        decisionHandler(.cancel)
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "flintAds", let body = message.body as? [String: Any] else { return }
+        guard message.name == "flintAds",
+              message.frameInfo.isMainFrame,
+              message.frameInfo.securityOrigin.`protocol` == "flint",
+              message.frameInfo.securityOrigin.host == "game",
+              let body = message.body as? [String: Any]
+        else { return }
         if let visible = body["banner"] as? Bool {
             setBannerVisible(visible)
         }
-        if let show = body["show"] as? String {
+        if let showRaw = body["show"] as? String, let show = AdKind(rawValue: showRaw) {
             if sdkReady {
                 showAd(show)
             } else {
@@ -111,34 +156,36 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         if ad is RewardedAd {
-            let kind = rewardKind ?? "rewarded"
+            let kind = rewardKind
             let earned = rewardEarned
             rewardKind = nil
             rewardEarned = false
             rewarded = nil
-            if !earned {
-                sendAdEvent("closed", kind)
+            if !earned, let kind {
+                sendAdEvent(.closed, kind)
             }
             loadRewarded()
             return
         }
         interstitial = nil
-        sendAdEvent("closed", "interstitial")
+        sendAdEvent(.closed, .interstitial)
         loadInterstitial()
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         if ad is RewardedAd {
-            let kind = rewardKind ?? "rewarded"
+            let kind = rewardKind
             rewardKind = nil
             rewardEarned = false
             rewarded = nil
-            sendAdEvent("failed", kind)
+            if let kind {
+                sendAdEvent(.failed, kind)
+            }
             loadRewarded()
             return
         }
         interstitial = nil
-        sendAdEvent("failed", "interstitial")
+        sendAdEvent(.failed, .interstitial)
         loadInterstitial()
     }
 
@@ -159,17 +206,16 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
         } else {
             height = 0
         }
-        webView.evaluateJavaScript("window.flintBannerHeight && window.flintBannerHeight(\(height))")
+        let safeHeight = height.isFinite ? max(0, Int(height.rounded())) : 0
+        webView.evaluateJavaScript("window.flintBannerHeight && window.flintBannerHeight(\(safeHeight))")
     }
 
-    private func showAd(_ kind: String) {
+    private func showAd(_ kind: AdKind) {
         switch kind {
-        case "interstitial":
+        case .interstitial:
             presentInterstitial()
-        case "double", "save":
+        case .double, .save:
             presentRewarded(kind)
-        default:
-            sendAdEvent("failed", kind)
         }
     }
 
@@ -185,12 +231,12 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
                 self.interstitial = ad
                 ad.present(from: self.presenter())
             } catch {
-                self.sendAdEvent("failed", "interstitial")
+                self.sendAdEvent(.failed, .interstitial)
             }
         }
     }
 
-    private func presentRewarded(_ kind: String) {
+    private func presentRewarded(_ kind: AdKind) {
         rewardKind = kind
         rewardEarned = false
         if let rewarded {
@@ -206,7 +252,7 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
             } catch {
                 let failedKind = self.rewardKind ?? kind
                 self.rewardKind = nil
-                self.sendAdEvent("failed", failedKind)
+                self.sendAdEvent(.failed, failedKind)
             }
         }
     }
@@ -215,7 +261,9 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
         ad.present(from: presenter()) { [weak self] in
             guard let self else { return }
             self.rewardEarned = true
-            self.sendAdEvent("earned", self.rewardKind ?? "rewarded")
+            if let kind = self.rewardKind {
+                self.sendAdEvent(.earned, kind)
+            }
         }
     }
 
@@ -248,8 +296,8 @@ final class GameHostView: UIView, WKScriptMessageHandler, BannerViewDelegate, Fu
         }
     }
 
-    private func sendAdEvent(_ event: String, _ kind: String) {
-        webView.evaluateJavaScript("window.flintAdEvent && window.flintAdEvent('\(event)', '\(kind)')")
+    private func sendAdEvent(_ event: AdEvent, _ kind: AdKind) {
+        webView.evaluateJavaScript("window.flintAdEvent && window.flintAdEvent('\(event.rawValue)', '\(kind.rawValue)')")
     }
 
     private func presenter() -> UIViewController? {

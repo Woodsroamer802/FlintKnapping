@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Walter Turncoat";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/walter-turncoat.woff2") format("woff2");
+}
+
 :root {
   color: #e08a45;
   background: #1c1611;

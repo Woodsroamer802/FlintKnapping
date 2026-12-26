@@ -5,8 +5,8 @@ final class GameSchemeHandler: NSObject, WKURLSchemeHandler {
     private static let contentSecurityPolicy = [
         "default-src 'self' flint:",
         "script-src 'self' flint:",
-        "style-src 'self' flint: 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' flint: data: https://fonts.gstatic.com",
+        "style-src 'self' flint: 'unsafe-inline'",
+        "font-src 'self' flint: data:",
         "img-src 'self' flint: data:",
         "media-src 'self' flint:",
         "connect-src 'self' flint:",
